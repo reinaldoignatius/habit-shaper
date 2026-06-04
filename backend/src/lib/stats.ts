@@ -16,3 +16,19 @@ export function buildStreak(logDates: string[], today: string): number {
   }
   return streak;
 }
+
+/** Count consecutive relapse-free days ending today, bounded by createdAt (inclusive). */
+export function cleanStreak(
+  relapseDates: string[],
+  today: string,
+  createdAt: string,
+): number {
+  const set = new Set(relapseDates);
+  let streak = 0;
+  let cursor = today;
+  while (cursor >= createdAt && !set.has(cursor)) {
+    streak += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
