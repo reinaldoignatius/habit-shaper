@@ -62,3 +62,40 @@ export function monthlyRate(logDates: string[], today: string): RateResult {
   const completed = logDates.filter((d) => d.startsWith(prefix)).length;
   return { completed, total: daysInMonth, missed: daysInMonth - completed };
 }
+
+export type HabitType = "build" | "break";
+
+export interface GoalSpec {
+  targetType: "streak" | "count";
+  targetValue: number;
+  periodStart: string | null;
+  targetDate: string;
+}
+
+export interface GoalProgressResult {
+  current: number;
+  target: number;
+  achieved: boolean;
+}
+
+export function goalProgress(
+  goal: GoalSpec,
+  habitType: HabitType,
+  logDates: string[],
+  today: string,
+): GoalProgressResult {
+  if (goal.targetType === "streak") {
+    const current =
+      habitType === "build"
+        ? buildStreak(logDates, today)
+        : cleanStreak(logDates, today, goal.periodStart ?? today);
+    return { current, target: goal.targetValue, achieved: current >= goal.targetValue };
+  }
+
+  // count goal: logs within [periodStart, targetDate]
+  const start = goal.periodStart ?? "0000-01-01";
+  const current = logDates.filter((d) => d >= start && d <= goal.targetDate).length;
+  const achieved =
+    habitType === "build" ? current >= goal.targetValue : current <= goal.targetValue;
+  return { current, target: goal.targetValue, achieved };
+}
