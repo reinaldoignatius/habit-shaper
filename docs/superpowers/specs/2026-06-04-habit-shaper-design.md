@@ -19,7 +19,7 @@ A lightweight web application for building positive habits and breaking negative
 | ORM | Drizzle ORM | Lightweight (no binary), schema-as-TS-code, built-in migrations |
 | Database | MySQL 8 | As specified |
 | Auth | JWT in HTTP-only cookie | Prevents XSS token theft |
-| Styling | Tailwind CSS | Simple and clean, utility-first |
+| Styling | Tailwind CSS + shadcn/ui | Utility-first + accessible component primitives (Radix UI based, code lives in repo) |
 | Containerization | Docker Compose | Single `docker compose up` to run everything |
 
 ---
@@ -152,7 +152,8 @@ All computed at query time from `habit_logs`:
 
 - **Storage:** JWT in `httpOnly; SameSite=Strict` cookie — never accessible to JS
 - **Verification:** tRPC context middleware reads cookie on every request, attaches `userId` to context. Protected procedures throw `UNAUTHORIZED` if missing/invalid.
-- **Session:** Sliding expiry — `auth.me()` (called on app mount) reissues the cookie and extends the session. Re-login required only if session fully expires.
+- **Session:** Sliding expiry — the auth middleware reissues the cookie on every successful authenticated request (not just `auth.me()`). This means any API interaction resets the expiry clock, handling the case where a user keeps the tab open for days without a page reload. `auth.me()` is still called on app mount to validate the session and populate the current user.
+- **Expired session handling:** A tRPC error link on the client intercepts `UNAUTHORIZED` responses and redirects to `/login`, ensuring graceful failure if the session does fully expire.
 - **CORS:** Backend allows credentials from `CORS_ORIGIN`.
 
 ---
