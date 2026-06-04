@@ -1,0 +1,12 @@
+{
+  "name": "habit-shaper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:backend": "pnpm --filter backend dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "build": "pnpm --filter backend build && pnpm --filter frontend build",
+    "test": "pnpm --filter backend test"
+  },
+  "packageManager": "pnpm@10.11.0"
+}
