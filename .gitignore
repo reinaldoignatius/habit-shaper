@@ -9,3 +9,6 @@ build/
 *.crt
 coverage/
 frontend/src/routeTree.gen.ts
+.vscode/
+.idea/
+*.swp
