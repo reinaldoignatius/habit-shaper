@@ -1,0 +1,11 @@
+// Sets required env vars so `export const env = parseEnv(process.env)` doesn't throw on import
+process.env.DB_HOST = process.env.DB_HOST ?? "localhost";
+process.env.DB_PORT = process.env.DB_PORT ?? "3306";
+process.env.DB_NAME = process.env.DB_NAME ?? "habitshaper_test";
+process.env.DB_USER = process.env.DB_USER ?? "test";
+process.env.DB_PASSWORD = process.env.DB_PASSWORD ?? "test";
+process.env.JWT_SECRET = process.env.JWT_SECRET ?? "test-secret";
+process.env.SESSION_TTL_DAYS = process.env.SESSION_TTL_DAYS ?? "7";
+process.env.CORS_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+process.env.BACKEND_PORT = process.env.BACKEND_PORT ?? "3000";
+process.env.SEED_ON_BOOT = process.env.SEED_ON_BOOT ?? "false";

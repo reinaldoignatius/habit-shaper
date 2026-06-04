@@ -22,8 +22,4 @@ export function parseEnv(source: NodeJS.ProcessEnv | Record<string, string | und
   return schema.parse(source);
 }
 
-// Only export env in non-test environments to avoid errors during test import
-export const env: Env | undefined =
-  process.env.NODE_ENV !== "test"
-    ? parseEnv(process.env)
-    : undefined;
+export const env = parseEnv(process.env);
