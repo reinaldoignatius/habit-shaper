@@ -1,0 +1,64 @@
+import {
+  mysqlTable,
+  int,
+  varchar,
+  mysqlEnum,
+  date,
+  timestamp,
+  unique,
+} from "drizzle-orm/mysql-core";
+
+export const users = mysqlTable("users", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+});
+
+export const habits = mysqlTable("habits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["build", "break"]).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+  archivedAt: timestamp("archived_at"),
+});
+
+export const habitLogs = mysqlTable(
+  "habit_logs",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    habitId: int("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    loggedDate: date("logged_date").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    uniqHabitDate: unique("uniq_habit_date").on(t.habitId, t.loggedDate),
+  }),
+);
+
+export const goals = mysqlTable("goals", {
+  id: int("id").autoincrement().primaryKey(),
+  habitId: int("habit_id")
+    .notNull()
+    .references(() => habits.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 255 }).notNull(),
+  targetType: mysqlEnum("target_type", ["streak", "count"]).notNull(),
+  targetValue: int("target_value").notNull(),
+  targetDate: date("target_date").notNull(),
+  periodStart: date("period_start"),
+  achievedAt: timestamp("achieved_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+});
+
+export type User = typeof users.$inferSelect;
+export type Habit = typeof habits.$inferSelect;
+export type HabitLog = typeof habitLogs.$inferSelect;
+export type Goal = typeof goals.$inferSelect;
