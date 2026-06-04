@@ -32,3 +32,33 @@ export function cleanStreak(
   }
   return streak;
 }
+
+export interface RateResult {
+  completed: number;
+  total: number;
+  missed: number;
+}
+
+/** Monday-based ISO week start (YYYY-MM-DD) for the given date. */
+export function isoWeekStart(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  const dow = d.getUTCDay(); // 0=Sun..6=Sat
+  const offset = dow === 0 ? -6 : 1 - dow; // shift back to Monday
+  return addDays(today, offset);
+}
+
+export function weeklyRate(logDates: string[], today: string): RateResult {
+  const start = isoWeekStart(today);
+  const end = addDays(start, 6);
+  const completed = logDates.filter((d) => d >= start && d <= end).length;
+  return { completed, total: 7, missed: 7 - completed };
+}
+
+export function monthlyRate(logDates: string[], today: string): RateResult {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7)); // 1-12
+  const prefix = today.slice(0, 7); // YYYY-MM
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const completed = logDates.filter((d) => d.startsWith(prefix)).length;
+  return { completed, total: daysInMonth, missed: daysInMonth - completed };
+}
