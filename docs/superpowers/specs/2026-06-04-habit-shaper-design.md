@@ -172,7 +172,7 @@ auth.logout()                    → clears cookie, returns void
 habits.list()                    → Habit[]
 habits.getById(id)               → Habit + computed stats + goals
 habits.create(name, type)        → Habit
-habits.update(id, name)          → Habit
+habits.update(id, name)          → Habit   (type is immutable — changing it would invalidate log semantics)
 habits.archive(id)               → Habit   (soft delete)
 ```
 
@@ -183,6 +183,7 @@ habitLogs.toggle(habitId, date)  → { logged: boolean }
 
 ### `goals` router (protected)
 ```
+goals.list()                     → Goal[]  (all goals for current user, cross-habit)
 goals.listByHabit(habitId)       → Goal[]
 goals.create(habitId, ...)       → Goal
 goals.update(id, ...)            → Goal
