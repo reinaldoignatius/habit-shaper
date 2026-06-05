@@ -9,38 +9,74 @@ interface Props {
   logDates: string[];
 }
 
+// ─── Pure calendar helpers ────────────────────────────────────────────────────
+
 function ymd(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
-export function HabitCalendar({ habitId, habitType, logDates }: Props) {
+function prevMonth(m: { year: number; month: number }) {
+  return m.month === 0 ? { year: m.year - 1, month: 11 } : { year: m.year, month: m.month - 1 };
+}
+
+function nextMonth(m: { year: number; month: number }) {
+  return m.month === 11 ? { year: m.year + 1, month: 0 } : { year: m.year, month: m.month + 1 };
+}
+
+function buildGrid(year: number, month: number): { cells: (string | null)[]; monthLabel: string } {
+  const first = new Date(Date.UTC(year, month, 1));
+  const startDow = (first.getUTCDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells: (string | null)[] = [];
+  for (let i = 0; i < startDow; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(ymd(new Date(Date.UTC(year, month, d))));
+  const monthLabel = first.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  return { cells, monthLabel };
+}
+
+// ─── Logic ────────────────────────────────────────────────────────────────────
+
+function useHabitCalendar(habitId: number, logDates: string[]) {
   const utils = trpc.useUtils();
   const [month, setMonth] = useState(() => {
     const n = new Date();
     return { year: n.getUTCFullYear(), month: n.getUTCMonth() };
   });
-  const logged = new Set(logDates);
+
   const toggle = trpc.habitLogs.toggle.useMutation({
     onSuccess: () => utils.habits.getById.invalidate({ id: habitId }),
   });
 
-  const first = new Date(Date.UTC(month.year, month.month, 1));
-  const startDow = (first.getUTCDay() + 6) % 7;
-  const daysInMonth = new Date(Date.UTC(month.year, month.month + 1, 0)).getUTCDate();
+  const { cells, monthLabel } = buildGrid(month.year, month.month);
+  const logged = new Set(logDates);
   const todayStr = ymd(new Date());
-  const cells: (string | null)[] = [];
-  for (let i = 0; i < startDow; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(ymd(new Date(Date.UTC(month.year, month.month, d))));
 
-  const monthLabel = first.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  return {
+    cells,
+    monthLabel,
+    logged,
+    todayStr,
+    isPending: toggle.isPending,
+    goToPrev: () => setMonth(prevMonth),
+    goToNext: () => setMonth(nextMonth),
+    toggleDate: (date: string) => toggle.mutate({ habitId, date }),
+  };
+}
+
+// ─── UI ───────────────────────────────────────────────────────────────────────
+
+export function HabitCalendar({ habitId, habitType, logDates }: Props) {
+  const { cells, monthLabel, logged, todayStr, isPending, goToPrev, goToNext, toggleDate } =
+    useHabitCalendar(habitId, logDates);
+
   const onColor = habitType === "build" ? "bg-green-600 text-white" : "bg-red-600 text-white";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <Button variant="ghost" size="sm" onClick={() => setMonth((m) => prevMonth(m))}>←</Button>
+        <Button variant="ghost" size="sm" onClick={goToPrev}>←</Button>
         <span className="font-medium">{monthLabel}</span>
-        <Button variant="ghost" size="sm" onClick={() => setMonth((m) => nextMonth(m))}>→</Button>
+        <Button variant="ghost" size="sm" onClick={goToNext}>→</Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground mb-1">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => <div key={d}>{d}</div>)}
@@ -52,8 +88,8 @@ export function HabitCalendar({ habitId, habitType, logDates }: Props) {
           ) : (
             <button
               key={date}
-              disabled={date > todayStr || toggle.isPending}
-              onClick={() => toggle.mutate({ habitId, date })}
+              disabled={date > todayStr || isPending}
+              onClick={() => toggleDate(date)}
               className={cn(
                 "aspect-square rounded text-sm border border-border disabled:opacity-40",
                 logged.has(date) ? onColor : "hover:bg-muted",
@@ -66,11 +102,4 @@ export function HabitCalendar({ habitId, habitType, logDates }: Props) {
       </div>
     </div>
   );
-}
-
-function prevMonth(m: { year: number; month: number }) {
-  return m.month === 0 ? { year: m.year - 1, month: 11 } : { year: m.year, month: m.month - 1 };
-}
-function nextMonth(m: { year: number; month: number }) {
-  return m.month === 11 ? { year: m.year + 1, month: 0 } : { year: m.year, month: m.month + 1 };
 }

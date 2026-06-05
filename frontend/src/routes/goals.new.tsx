@@ -35,12 +35,14 @@ const schema = z.discriminatedUnion("targetType", [
 ]);
 type FormValues = z.infer<typeof schema>;
 
-function NewGoal() {
+// ─── Logic ───────────────────────────────────────────────────────────────────
+
+function useNewGoalForm() {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
   const search = useSearch({ from: "/goals/new" });
-  const habits = trpc.habits.list.useQuery();
   const [habitId, setHabitId] = useState<number | undefined>(search.habitId);
+  const habits = trpc.habits.list.useQuery();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -56,21 +58,28 @@ function NewGoal() {
     },
   });
 
+  function onSubmit(data: FormValues) {
+    if (!habitId) return;
+    create.mutate({
+      habitId,
+      ...data,
+      periodStart: data.targetType === "count" ? data.periodStart : null,
+    });
+  }
+
+  return { form, habits, habitId, setHabitId, targetType, create, onSubmit };
+}
+
+// ─── UI ──────────────────────────────────────────────────────────────────────
+
+function NewGoal() {
+  const { form, habits, habitId, setHabitId, targetType, create, onSubmit } = useNewGoalForm();
+
   return (
     <div className="max-w-md space-y-6">
       <h1 className="text-xl font-semibold">New goal</h1>
       <Form {...form}>
-        <form
-          className="space-y-4"
-          onSubmit={form.handleSubmit((data) => {
-            if (!habitId) return;
-            create.mutate({
-              habitId,
-              ...data,
-              periodStart: data.targetType === "count" ? data.periodStart : null,
-            });
-          })}
-        >
+        <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
           <FormItem>
             <FormLabel>Habit</FormLabel>
             <Select value={habitId ? String(habitId) : ""} onValueChange={(v) => setHabitId(Number(v))}>
