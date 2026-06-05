@@ -4,7 +4,7 @@ WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY frontend/package.json ./frontend/
 COPY backend/package.json ./backend/
-RUN pnpm install --filter frontend --frozen-lockfile
+RUN pnpm install --filter frontend --filter backend --frozen-lockfile
 COPY frontend ./frontend
 COPY backend/src ./backend/src
 COPY backend/tsconfig.json ./backend/tsconfig.json
