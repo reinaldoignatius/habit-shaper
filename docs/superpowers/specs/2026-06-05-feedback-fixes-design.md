@@ -154,9 +154,36 @@ For example: streak goal of 30 days, currentStreak = 5, targetDate is 10 days aw
 |-----------|--------|
 | `count >= targetValue` | **achieved** |
 | `today >= targetDate AND count < targetValue` | **failed** (deadline passed without reaching target) |
+| `(targetValue - count) > daysAvailable(today, targetDate)` | **failed** (impossible to log enough by deadline) |
 | otherwise | **on_track** |
 
+Example: need 20 more completions, only 5 days left → impossible → **failed**.  
+Note: break+count has no equivalent impossibility check — you can always choose not to relapse.
+
 The `goalProgress` function signature gains `today` as an explicit param (it already receives it). No caller change needed.
+
+**achievedAt locking — all goal types:**
+
+A streak goal's "current streak" is always recalculated from today's logs. If you achieve a 30-day streak goal on June 1 but then break the streak on June 2, tomorrow's calculation shows `status: "on_track"` — the achievement is lost. This is wrong.
+
+Fix: the first time `goalProgress` returns `achieved: true` for a goal, the backend saves `achievedAt = now` to the DB. On all future reads, if `g.achievedAt IS NOT NULL`, the backend short-circuits and always returns `{ status: "achieved", achieved: true }` without recalculating.
+
+Implementation in `habits.getById`:
+```ts
+// For each goal row:
+if (g.achievedAt) {
+  // Already locked in — don't recalculate
+  return { ...g, progress: { current: 0, target: g.targetValue, achieved: true, status: "achieved" as const } };
+}
+const progress = goalProgress({ ... }, habit.type, logs, t);
+if (progress.achieved) {
+  // Lazily lock achievedAt on first detection
+  await ctx.db.update(goals).set({ achievedAt: new Date() }).where(eq(goals.id, g.id));
+}
+return { ...g, progress };
+```
+
+This is a lazy-write in a read endpoint — acceptable here because it fires at most once per goal and is idempotent.
 
 **Frontend GoalProgress component** should render:
 - `"on_track"` → progress bar (existing style)
@@ -185,20 +212,47 @@ Only show the period prefix when `g.periodStart` is not null.
 
 ---
 
-### 9. Habit detail: "days clean" stat interpretation
+### 9. Habit detail: stats display, goal filtering, and code structure
 
-**Current interpretation (and likely the bug):** For break habits, the weekly and monthly
-stats on the detail page show *relapses completed* (`h.weekly.completed`) and label the
-`missed` count as "missed". But for a break habit, "completed" means you *relapsed* — the
-opposite of what the user wants to see.
+**Stats display for break habits (days clean):**
 
-**Fix:** On the detail page, for break habits, flip the display:
+For break habits, the weekly and monthly stats currently show *relapses* as "completed". Flip the display:
 - `"This week"` → `${7 - h.weekly.completed}/7` (days clean this week)
 - sub-label → `${h.weekly.completed} relapsed`
 - `"This month"` → `${h.monthly.total - h.monthly.completed}/${h.monthly.total}`
 - sub-label → `${h.monthly.completed} relapsed`
 
-The `streak` / `cleanStreak` scalar value itself remains as-is (it is correct).
+The `streak` / `cleanStreak` scalar value remains correct as-is.
+
+**Active goals filter in habit detail:**
+
+Show only "relevant" goals by default — goals whose tracking period is currently active:
+- `periodStart <= today <= targetDate` (count goals)
+- `today <= targetDate` (streak goals — they have no period start)
+- `achievedAt IS NULL` AND `status !== "failed"` (not already done or failed)
+
+Goals outside this window (period hasn't started, deadline passed, already achieved/failed) go into the "past/inactive" bucket shown via the existing toggle button.
+
+Rename the toggle from "Show past (N)" to **"Show all (N)"** since the bucket includes future-starting goals too.
+
+**Code structure — separate logic from UI:**
+
+The habit detail component is complex enough to warrant splitting into a logic hook and a pure UI component, following the pattern used in `goals.new.tsx` and `HabitCalendar.tsx`:
+
+```
+// Logic
+function useHabitDetail(habitId: number) { ... returns all state, mutations, derived values }
+
+// UI
+function HabitDetailView(props: ReturnType<typeof useHabitDetail>) { ... pure JSX }
+
+// Route component
+function HabitDetail() {
+  const state = useHabitDetail(id);
+  if (state.isLoading) return <p>Loading…</p>;
+  return <HabitDetailView {...state} />;
+}
+```
 
 ---
 
