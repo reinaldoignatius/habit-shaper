@@ -1,0 +1,74 @@
+# Habit Shaper
+
+A lightweight web app for building good habits and breaking bad ones — daily tracking, streaks, completion rates, and structured goals.
+
+## Stack
+React + Vite + TanStack Router/Query · tRPC · Hono · Drizzle ORM · MySQL 8 · Tailwind + shadcn/ui · Docker Compose.
+
+## Run it (Docker only)
+
+Prerequisites: Docker + Docker Compose. No Node or MySQL needed locally.
+
+```bash
+cp .env.example .env      # adjust secrets if you like
+docker compose up --build
+```
+
+- Frontend: http://localhost:5173
+- Backend (tRPC): http://localhost:3000/trpc
+- Health check: http://localhost:3000/health
+
+Migrations and demo seed data run automatically on first boot.
+
+### Demo login
+```
+email:    demo@example.com
+password: password123
+```
+
+## Environment variables
+
+| Variable | Description | Example |
+|---|---|---|
+| `DB_HOST` | MySQL host | `db` |
+| `DB_PORT` | MySQL port | `3306` |
+| `DB_NAME` | Database name | `habitshaper` |
+| `DB_USER` | DB user | `habitshaper` |
+| `DB_PASSWORD` | DB password | `changeme` |
+| `MYSQL_ROOT_PASSWORD` | MySQL root password | `changeme-root` |
+| `JWT_SECRET` | Secret for signing session JWTs | long random string |
+| `SESSION_TTL_DAYS` | Session lifetime (sliding) | `7` |
+| `CORS_ORIGIN` | Allowed frontend origin | `http://localhost:5173` |
+| `BACKEND_PORT` | Backend listen port | `3000` |
+| `SEED_ON_BOOT` | Seed demo data on first boot | `true` |
+
+## Features
+- **Build habits** — mark complete per day, track consecutive-day streaks and weekly/monthly completion rates.
+- **Break habits** — log relapses; track clean streaks that reset on relapse.
+- **Calendar** — toggle any past day (not the future) to backfill history.
+- **Goals** — structured `streak` or `count` targets with a deadline; progress auto-computed.
+- **Auth** — email/password, JWT stored in an httpOnly cookie with a sliding session.
+
+## Development (without Docker)
+
+```bash
+pnpm install
+# start MySQL however you like, then:
+pnpm --filter backend db:migrate
+pnpm --filter backend db:seed
+pnpm dev:backend     # :3000
+pnpm dev:frontend    # :5173
+```
+
+## Tests
+
+```bash
+pnpm --filter backend test          # unit tests (stats, auth, env)
+# integration tests need a reachable MySQL:
+TEST_DB_URL=1 DB_HOST=127.0.0.1 ... pnpm --filter backend test
+```
+
+## Project layout
+- `backend/` — Hono + tRPC API, Drizzle schema/migrations, stats logic, seed.
+- `frontend/` — React app, TanStack Router routes, shadcn/ui components.
+- `docs/superpowers/` — design spec and this implementation plan.
