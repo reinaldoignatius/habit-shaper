@@ -51,4 +51,10 @@ maybe("router integration", () => {
     const all = await c.goals.list();
     expect(all.some((g) => g.id === goal.id)).toBe(true);
   });
+
+  it("accepts today param and returns habits list", async () => {
+    const { caller: c } = caller(cookie);
+    const result = await c.habits.list({ today: "2026-01-01" });
+    expect(Array.isArray(result)).toBe(true);
+  });
 });

@@ -26,9 +26,9 @@ function computeStreak(type: "build" | "break", logs: string[], createdAt: strin
 
 export const habitsRouter = router({
   list: protectedProcedure
-    .input(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional())
+    .input(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
     .query(async ({ ctx, input }) => {
-      const t = input?.today ?? today();
+      const t = input.today ?? today();
       const rows = await ctx.db.select().from(habits).where(
         and(eq(habits.userId, ctx.userId), isNull(habits.archivedAt))
       );
