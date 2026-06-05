@@ -1,0 +1,54 @@
+import { describe, it, expect } from "vitest";
+import { appRouter } from "../trpc/router.js";
+import { createContext } from "../trpc/trpc.js";
+
+const RUN = !!process.env.TEST_DB_URL;
+const maybe = RUN ? describe : describe.skip;
+
+function caller(cookie?: string) {
+  const resHeaders = new Headers();
+  const req = new Request("http://test/trpc", { headers: cookie ? { cookie } : {} });
+  const ctx = createContext({ req, resHeaders } as any);
+  return { caller: appRouter.createCaller(ctx), resHeaders };
+}
+
+function sessionFrom(resHeaders: Headers): string {
+  const setCookie = resHeaders.get("set-cookie")!;
+  return setCookie.split(";")[0];
+}
+
+maybe("router integration", () => {
+  const email = `t${Date.now()}@example.com`;
+  let cookie = "";
+
+  it("registers and sets a session cookie", async () => {
+    const { caller: c, resHeaders } = caller();
+    const res = await c.auth.register({ email, password: "password123" });
+    expect(res.user.email).toBe(email);
+    cookie = sessionFrom(resHeaders);
+    expect(cookie).toContain("hs_session=");
+  });
+
+  it("rejects habit listing without a session", async () => {
+    const { caller: c } = caller();
+    await expect(c.habits.list()).rejects.toThrow();
+  });
+
+  it("creates a habit, toggles a log, and reflects the streak", async () => {
+    const { caller: c } = caller(cookie);
+    const habit = await c.habits.create({ name: "Meditate", type: "build" });
+    const today = new Date().toISOString().slice(0, 10);
+    const toggled = await c.habitLogs.toggle({ habitId: habit.id, date: today });
+    expect(toggled.logged).toBe(true);
+    const detail = await c.habits.getById({ id: habit.id });
+    expect(detail.streak).toBe(1);
+  });
+
+  it("creates and lists a goal", async () => {
+    const { caller: c } = caller(cookie);
+    const habit = await c.habits.create({ name: "Read", type: "build" });
+    const goal = await c.goals.create({ habitId: habit.id, title: "30-day streak", targetType: "streak", targetValue: 30, targetDate: "2026-12-31" });
+    const all = await c.goals.list();
+    expect(all.some((g) => g.id === goal.id)).toBe(true);
+  });
+});
