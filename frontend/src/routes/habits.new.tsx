@@ -8,7 +8,6 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/habits/new")({ component: () => (
   <ProtectedRoute><NewHabit /></ProtectedRoute>
@@ -47,9 +46,6 @@ function NewHabit() {
               <Button type="button" variant={type === "build" ? "default" : "outline"} onClick={() => setType("build")}>Build</Button>
               <Button type="button" variant={type === "break" ? "default" : "outline"} onClick={() => setType("break")}>Break</Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Currently: <Badge variant={type === "build" ? "default" : "destructive"}>{type}</Badge>
-            </p>
           </FormItem>
           {create.error && <p className="text-sm text-red-600">{create.error.message}</p>}
           <Button type="submit" disabled={create.isPending}>Create</Button>
