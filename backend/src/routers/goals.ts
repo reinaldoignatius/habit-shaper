@@ -44,6 +44,12 @@ export const goalsRouter = router({
     await requireOwnHabit(ctx, input.habitId);
     if (input.targetType === "count" && !input.periodStart)
       throw new TRPCError({ code: "BAD_REQUEST", message: "count goals require periodStart" });
+    if (input.periodStart && input.targetDate && input.periodStart > input.targetDate) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Period start must be on or before target date",
+      });
+    }
     const [res] = await ctx.db.insert(goals).values({
       habitId: input.habitId,
       title: input.title,
@@ -58,6 +64,12 @@ export const goalsRouter = router({
 
   update: protectedProcedure.input(goalInput.partial().extend({ id: z.number() })).mutation(async ({ ctx, input }) => {
     await requireOwnGoal(ctx, input.id);
+    if (input.periodStart && input.targetDate && input.periodStart > input.targetDate) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Period start must be on or before target date",
+      });
+    }
     const { id, habitId, targetDate, periodStart, ...rest } = input;
     const updateData: Record<string, unknown> = { ...rest };
     if (targetDate !== undefined) updateData.targetDate = toDate(targetDate);
