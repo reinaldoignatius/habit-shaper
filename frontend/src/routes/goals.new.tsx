@@ -31,7 +31,10 @@ const schema = z.discriminatedUnion("targetType", [
     targetValue: z.coerce.number().int().positive("Must be a positive integer"),
     targetDate: z.string().min(1, "Target date is required"),
     periodStart: z.string().min(1, "Period start is required for count goals"),
-  }),
+  }).refine(
+    (data) => data.periodStart <= data.targetDate,
+    { message: "Period start must be on or before target date", path: ["periodStart"] },
+  ),
 ]);
 type FormValues = z.infer<typeof schema>;
 
