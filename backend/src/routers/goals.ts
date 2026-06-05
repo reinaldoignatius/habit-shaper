@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray, like, or, asc, desc, sql } from "drizzle-orm";
+import { and, eq, like, or, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, goals } from "../db/schema.js";
 
