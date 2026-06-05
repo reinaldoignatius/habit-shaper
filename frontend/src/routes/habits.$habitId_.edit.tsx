@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
-export const Route = createFileRoute("/habits/$habitId/edit")({ component: () => (
+export const Route = createFileRoute("/habits/$habitId_/edit")({ component: () => (
   <ProtectedRoute><EditHabit /></ProtectedRoute>
 ) });
 
@@ -17,7 +17,7 @@ const schema = z.object({ name: z.string().min(1, "Name is required").max(255) }
 type FormValues = z.infer<typeof schema>;
 
 function EditHabit() {
-  const { habitId } = useParams({ from: "/habits/$habitId/edit" });
+  const { habitId } = useParams({ from: "/habits/$habitId_/edit" });
   const id = Number(habitId);
   const navigate = useNavigate();
   const utils = trpc.useUtils();
