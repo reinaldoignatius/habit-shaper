@@ -17,5 +17,8 @@
   },
   "dependencies": {
     "concurrently": "^10.0.3"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^11.0.0"
   }
 }
