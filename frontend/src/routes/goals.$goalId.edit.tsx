@@ -33,8 +33,8 @@ function EditGoal() {
   const id = Number(goalId);
   const navigate = useNavigate();
   const utils = trpc.useUtils();
-  const goals = trpc.goals.list.useQuery();
-  const goal = goals.data?.find((g) => g.id === id);
+  const goalQuery = trpc.goals.getById.useQuery({ id });
+  const goal = goalQuery.data;
   const form = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
@@ -60,7 +60,8 @@ function EditGoal() {
     },
   });
 
-  if (!goal) return <p className="text-muted-foreground">Loading…</p>;
+  if (goalQuery.isLoading) return <p className="text-muted-foreground">Loading…</p>;
+  if (!goal) return <p>Not found.</p>;
 
   return (
     <div className="max-w-md space-y-6">
