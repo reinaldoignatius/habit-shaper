@@ -51,16 +51,24 @@ export function weeklyRate(logDates: string[], today: string): RateResult {
   const start = isoWeekStart(today);
   const end = addDays(start, 6);
   const completed = logDates.filter((d) => d >= start && d <= end).length;
-  return { completed, total: 7, missed: 7 - completed };
+  const cappedEnd = today <= end ? today : end;
+  const daysElapsed =
+    (new Date(`${cappedEnd}T00:00:00Z`).getTime() -
+      new Date(`${start}T00:00:00Z`).getTime()) /
+      86_400_000 + 1;
+  const missed = daysElapsed - completed;
+  return { completed, total: 7, missed };
 }
 
 export function monthlyRate(logDates: string[], today: string): RateResult {
   const year = Number(today.slice(0, 4));
-  const month = Number(today.slice(5, 7)); // 1-12
-  const prefix = today.slice(0, 7); // YYYY-MM
+  const month = Number(today.slice(5, 7));
+  const prefix = today.slice(0, 7);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const completed = logDates.filter((d) => d.startsWith(prefix)).length;
-  return { completed, total: daysInMonth, missed: daysInMonth - completed };
+  const dayOfMonth = Number(today.slice(8, 10));
+  const missed = dayOfMonth - completed;
+  return { completed, total: daysInMonth, missed };
 }
 
 export type HabitType = "build" | "break";

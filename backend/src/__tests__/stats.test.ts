@@ -50,12 +50,19 @@ describe("weeklyRate", () => {
     const r = weeklyRate(logs, today);
     expect(r.completed).toBe(3);
     expect(r.total).toBe(7);
-    expect(r.missed).toBe(4);
+    expect(r.missed).toBe(2);
   });
 
   it("ignores logs outside the current week", () => {
     const logs = ["2026-05-25", "2026-06-05"];
     expect(weeklyRate(logs, today).completed).toBe(1);
+  });
+
+  it("does not count future days as missed (Friday = 5 days elapsed in week)", () => {
+    // 2026-06-05 is Friday; week Mon 06-01..Sun 06-07; 5 days elapsed (Mon–Fri)
+    const r = weeklyRate([], "2026-06-05");
+    expect(r.missed).toBe(5);
+    expect(r.total).toBe(7);
   });
 });
 
@@ -66,7 +73,13 @@ describe("monthlyRate", () => {
     const r = monthlyRate(logs, today);
     expect(r.completed).toBe(3);
     expect(r.total).toBe(30);
-    expect(r.missed).toBe(27);
+    expect(r.missed).toBe(2);
+  });
+
+  it("does not count future days as missed (June 5 = 5 days elapsed)", () => {
+    const r = monthlyRate([], "2026-06-05");
+    expect(r.missed).toBe(5);
+    expect(r.total).toBe(30);
   });
 });
 
