@@ -27,7 +27,7 @@ function HabitsList() {
 
   useEffect(() => { setPage(0); }, [filter, sort]);
 
-  const result = trpc.habits.listAll.useQuery({
+  const result = trpc.habits.list.useQuery({
     today: localToday(),
     page,
     pageSize: PAGE_SIZE,

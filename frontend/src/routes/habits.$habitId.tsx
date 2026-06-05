@@ -37,6 +37,7 @@ function useHabitDetail(id: number) {
   const retrack = trpc.habits.retrack.useMutation({
     onSuccess: () => {
       utils.habits.getById.invalidate({ id });
+      utils.habits.listTracked.invalidate();
       utils.habits.list.invalidate();
     },
   });

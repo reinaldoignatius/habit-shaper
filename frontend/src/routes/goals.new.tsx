@@ -94,7 +94,7 @@ function useNewGoalForm() {
   const utils = trpc.useUtils();
   const search = useSearch({ from: "/goals/new" });
   const [habitId, setHabitId] = useState<number | undefined>(search.habitId);
-  const habits = trpc.habits.list.useQuery({});
+  const habits = trpc.habits.listTracked.useQuery({});
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),

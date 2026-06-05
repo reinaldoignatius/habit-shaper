@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({ component: DashboardPage });
 
 function Dashboard() {
   const today = localToday();
-  const habits = trpc.habits.list.useQuery({ today });
+  const habits = trpc.habits.listTracked.useQuery({ today });
 
   if (habits.isLoading) return <p className="text-muted-foreground">Loading…</p>;
   if (!habits.data || habits.data.length === 0)

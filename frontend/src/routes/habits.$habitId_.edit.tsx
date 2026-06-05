@@ -31,12 +31,14 @@ function EditHabit() {
   const update = trpc.habits.update.useMutation({
     onSuccess: () => {
       utils.habits.getById.invalidate({ id });
+      utils.habits.listTracked.invalidate();
       utils.habits.list.invalidate();
       navigate({ to: "/habits/$habitId", params: { habitId } });
     },
   });
   const archive = trpc.habits.archive.useMutation({
     onSuccess: () => {
+      utils.habits.listTracked.invalidate();
       utils.habits.list.invalidate();
       navigate({ to: "/habits" });
     },

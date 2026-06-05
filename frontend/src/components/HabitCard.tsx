@@ -21,12 +21,16 @@ export function HabitCard({ habit, today, loggedToday }: Props) {
   const utils = trpc.useUtils();
   const toggle = trpc.habitLogs.toggle.useMutation({
     onSuccess: () => {
+      utils.habits.listTracked.invalidate();
       utils.habits.list.invalidate();
       utils.habits.getById.invalidate({ id: habit.id });
     },
   });
   const untrack = trpc.habits.untrack.useMutation({
-    onSuccess: () => utils.habits.list.invalidate(),
+    onSuccess: () => {
+      utils.habits.listTracked.invalidate();
+      utils.habits.list.invalidate();
+    },
   });
 
   const streakLabel = habit.type === "build" ? "day streak" : "days clean";
