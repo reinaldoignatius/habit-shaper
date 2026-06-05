@@ -10,6 +10,8 @@ interface Props {
     name: string;
     type: "build" | "break";
     streak: number;
+    weekly: { completed: number; total: number; missed: number };
+    monthly: { completed: number; total: number; missed: number };
   };
   today: string;
   loggedToday: boolean;
@@ -22,6 +24,9 @@ export function HabitCard({ habit, today, loggedToday }: Props) {
       utils.habits.list.invalidate();
       utils.habits.getById.invalidate({ id: habit.id });
     },
+  });
+  const untrack = trpc.habits.untrack.useMutation({
+    onSuccess: () => utils.habits.list.invalidate(),
   });
 
   const streakLabel = habit.type === "build" ? "day streak" : "days clean";
@@ -40,18 +45,28 @@ export function HabitCard({ habit, today, loggedToday }: Props) {
             </Link>
             <Badge variant={habit.type === "build" ? "default" : "destructive"}>{habit.type}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {habit.streak} {streakLabel}
+          <p className="text-xs text-muted-foreground">
+            {habit.streak} {streakLabel} · {habit.weekly.completed}/7 this week · {habit.monthly.completed}/{habit.monthly.total} this month
           </p>
         </div>
-        <Button
-          variant={loggedToday ? "outline" : "default"}
-          size="sm"
-          disabled={toggle.isPending}
-          onClick={() => toggle.mutate({ habitId: habit.id, date: today })}
-        >
-          {actionLabel}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={untrack.isPending}
+            onClick={() => untrack.mutate({ id: habit.id })}
+          >
+            Untrack
+          </Button>
+          <Button
+            variant={loggedToday ? "outline" : "default"}
+            size="sm"
+            disabled={toggle.isPending}
+            onClick={() => toggle.mutate({ habitId: habit.id, date: today })}
+          >
+            {actionLabel}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
