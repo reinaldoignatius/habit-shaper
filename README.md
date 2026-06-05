@@ -21,10 +21,8 @@ docker compose up --build
 Migrations and demo seed data run automatically on first boot.
 
 ### Demo login
-```
-email:    demo@example.com
-password: password123
-```
+
+> **Demo credentials (seeded by `npm run db:seed`):** `demo@example.com` / `password123`
 
 ## Environment variables
 

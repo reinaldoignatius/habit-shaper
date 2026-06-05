@@ -21,7 +21,6 @@ function LoginPage() {
   const utils = trpc.useUtils();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "demo@example.com", password: "password123" },
   });
   const login = trpc.auth.login.useMutation({
     onSuccess: async () => {
