@@ -83,7 +83,7 @@ function useHabitDetail(id: number) {
 type DetailState = ReturnType<typeof useHabitDetail>;
 
 function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]> }) {
-  const { h, today, showAll, toggleShowAll, activeGoals, pastGoals, visibleGoals, retrack } = props;
+  const { h, showAll, toggleShowAll, activeGoals, pastGoals, visibleGoals, retrack } = props;
   const { habitId } = useParams({ from: "/habits/$habitId" });
 
   const streakLabel = h.type === "build" ? "day streak" : "days clean";
