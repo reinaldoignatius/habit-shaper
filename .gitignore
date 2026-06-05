@@ -8,7 +8,7 @@ build/
 *.key
 *.crt
 coverage/
-frontend/src/routeTree.gen.ts
 .vscode/
 .idea/
 *.swp
+frontend/tsconfig.tsbuildinfo
