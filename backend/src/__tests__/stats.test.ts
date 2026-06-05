@@ -195,4 +195,26 @@ describe("goalProgress – status", () => {
     );
     expect(r.status).toBe("failed"); // need 8 more, only 6 days available
   });
+
+  it("break+streak: on_track when days clean < target and enough days remain", () => {
+    // no relapses, today = createdAt, streak = 1, target = 5, 10 days until deadline → on_track
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 5, periodStart: "2026-06-05", targetDate: "2026-06-14" },
+      "break", [], "2026-06-05",
+    );
+    expect(r.status).toBe("on_track");
+    expect(r.achieved).toBe(false);
+  });
+
+  it("break+streak: achieved when clean streak reaches target", () => {
+    // 5 consecutive clean days, target = 5 → achieved
+    const logs: string[] = []; // no relapses
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 5, periodStart: "2026-06-01", targetDate: "2026-06-30" },
+      "break", logs, "2026-06-05",
+    );
+    // cleanStreak([], "2026-06-05", "2026-06-01") = 5 (Jun01–Jun05 all clean)
+    expect(r.status).toBe("achieved");
+    expect(r.achieved).toBe(true);
+  });
 });
