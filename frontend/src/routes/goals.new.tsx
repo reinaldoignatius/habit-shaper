@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { ChevronsUpDown, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/goals/new")({
   validateSearch: (s: Record<string, unknown>): { habitId?: number } => ({
@@ -37,6 +41,51 @@ const schema = z.discriminatedUnion("targetType", [
   ),
 ]);
 type FormValues = z.infer<typeof schema>;
+
+// ─── HabitCombobox ───────────────────────────────────────────────────────────
+
+function HabitCombobox({
+  habits,
+  value,
+  onChange,
+}: {
+  habits: { id: number; name: string }[];
+  value: number | undefined;
+  onChange: (id: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = habits.find((h) => h.id === value);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
+          {selected ? selected.name : "Select a habit…"}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Search habits…" />
+          <CommandList>
+            <CommandEmpty>No habit found.</CommandEmpty>
+            <CommandGroup>
+              {habits.map((h) => (
+                <CommandItem
+                  key={h.id}
+                  value={h.name}
+                  onSelect={() => { onChange(h.id); setOpen(false); }}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", value === h.id ? "opacity-100" : "opacity-0")} />
+                  {h.name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 // ─── Logic ───────────────────────────────────────────────────────────────────
 
@@ -85,16 +134,11 @@ function NewGoal() {
         <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
           <FormItem>
             <FormLabel>Habit</FormLabel>
-            <Select value={habitId ? String(habitId) : ""} onValueChange={(v) => setHabitId(Number(v))}>
-              <FormControl>
-                <SelectTrigger><SelectValue placeholder="Select a habit" /></SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {habits.data?.map((h) => (
-                  <SelectItem key={h.id} value={String(h.id)}>{h.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <HabitCombobox
+              habits={habits.data ?? []}
+              value={habitId}
+              onChange={setHabitId}
+            />
             {!habitId && <p className="text-xs text-muted-foreground mt-1">Required</p>}
           </FormItem>
 
