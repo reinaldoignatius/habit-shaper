@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 
 export function Nav() {
   const navigate = useNavigate();
+  const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const logout = trpc.auth.logout.useMutation({
     onSuccess: () => {
-      me.remove();
+      utils.auth.me.reset();
       navigate({ to: "/login" });
     },
   });

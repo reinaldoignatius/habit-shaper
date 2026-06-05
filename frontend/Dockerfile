@@ -10,7 +10,7 @@ COPY backend/src ./backend/src
 COPY backend/tsconfig.json ./backend/tsconfig.json
 ARG VITE_API_URL=http://localhost:3000
 ENV VITE_API_URL=$VITE_API_URL
-RUN pnpm --filter frontend build
+RUN pnpm --filter frontend exec vite build
 
 FROM nginx:alpine AS runtime
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
