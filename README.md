@@ -47,15 +47,29 @@ Migrations and demo seed data run automatically on first boot.
 - **Goals** — structured `streak` or `count` targets with a deadline; progress auto-computed.
 - **Auth** — email/password, JWT stored in an httpOnly cookie with a sliding session.
 
-## Development (without Docker)
+## Local development (recommended)
+
+MySQL in Docker, backend + frontend running natively with HMR.
+
+Prerequisites: Docker + Node 22 + pnpm.
 
 ```bash
+cp .env.example .env                          # defaults work as-is for local dev
+docker compose -f compose.dev.yml up -d       # start MySQL on localhost:3306
 pnpm install
-# start MySQL however you like, then:
-pnpm --filter backend db:migrate
-pnpm --filter backend db:seed
-pnpm dev:backend     # :3000
-pnpm dev:frontend    # :5173
+pnpm --filter backend db:migrate              # run once (and after schema changes)
+pnpm dev                                      # backend :3000 + frontend :5173 with HMR
+```
+
+`pnpm dev` runs backend (`tsx watch`) and frontend (`vite`) concurrently with colour-coded output. Stop with `Ctrl-C`.
+
+To seed demo data: `pnpm --filter backend db:seed`
+
+## Full Docker (no local Node needed)
+
+```bash
+cp .env.example .env
+docker compose up --build
 ```
 
 ## Tests
