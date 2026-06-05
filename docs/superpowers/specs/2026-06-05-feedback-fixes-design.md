@@ -311,10 +311,157 @@ Components to install / use: `@/components/ui/command` and `@/components/ui/popo
 
 ---
 
+## Group 7 — Timezone awareness
+
+### 16. Client-supplied local date for all "today" calculations
+
+**Problem:** All backend procedures call `new Date().toISOString().slice(0, 10)` which returns
+the UTC date. For a user in UTC+8 at 11 PM, UTC date is already the next day — streak resets,
+weekly/monthly counters flip, and "today" on the calendar is wrong. Daily tracking is the core
+of the app, so this must be fixed.
+
+**Approach — client passes local today:**  
+No timezone stored in DB. The client knows its local date. All procedures that need "today"
+accept an optional `today` string (YYYY-MM-DD) from the client. The backend uses it; the UTC
+`today()` helper becomes a fallback only (never used in practice from authenticated clients).
+
+**Frontend — localToday utility:**  
+Create `frontend/src/lib/today.ts`:
+```ts
+/** Returns the current local date as YYYY-MM-DD (e.g. "2026-06-06"). */
+export function localToday(): string {
+  return new Intl.DateTimeFormat("en-CA").format(new Date());
+}
+```
+`en-CA` locale always formats as YYYY-MM-DD regardless of system locale.
+
+**All UTC usages to replace (frontend):**
+| Location | Current | Replace with |
+|----------|---------|--------------|
+| `routes/index.tsx` `todayStr()` | `new Date().toISOString().slice(0,10)` | `localToday()` |
+| `components/HabitCalendar.tsx` `todayStr` | `ymd(new Date())` where `ymd` uses `.toISOString()` | `localToday()` |
+| `components/HabitCard.tsx` receives `today` from parent | parent already changed above | no change needed |
+
+**Backend — add `today` input param to affected procedures:**
+
+`habits.list`:
+```ts
+list: protectedProcedure
+  .input(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional())
+  .query(async ({ ctx, input }) => {
+    const t = input?.today ?? today();
+    // ... rest unchanged, replace all `today()` calls with `t`
+  })
+```
+
+`habits.getById`:
+```ts
+getById: protectedProcedure
+  .input(z.object({ id: z.number(), today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
+  .query(async ({ ctx, input }) => {
+    const t = input.today ?? today();
+    // ... rest unchanged
+  })
+```
+
+**Frontend — pass localToday() to queries:**
+```ts
+const habits = trpc.habits.list.useQuery({ today: localToday() });
+const habit = trpc.habits.getById.useQuery({ id, today: localToday() });
+```
+
+**HabitCalendar toggle:** the `toggle` mutation already receives `date` from the client click
+(the cell's date string), so it is already timezone-correct. No change needed.
+
+**`habitLogs.toggle`:** already receives `date` from the client. No change needed.
+
+---
+
+## Group 6 (revised) — Server-side search / sort / filter / pagination
+
+Both habit and goal list pages use server-side pagination for consistency and scalability.
+The dashboard (`habits.list`) stays unpaginated — it shows only tracked habits and is bounded.
+
+### 13. habits.listAll — paginated endpoint
+
+**New tRPC input:**
+```ts
+z.object({
+  today:    z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  page:     z.number().int().min(0).default(0),
+  pageSize: z.number().int().min(1).max(100).default(10),
+  search:   z.string().max(255).optional(),
+  filter:   z.enum(["all", "build", "break"]).default("all"),
+  sort:     z.enum(["newest", "name"]).default("newest"),
+})
+```
+
+**Return type:** `{ items: HabitWithStats[], total: number }`
+
+**Backend logic (in `habits.ts`):**
+1. Build a WHERE clause: `userId = :uid AND archivedAt IS NULL`
+   - If `search`: add `AND name LIKE '%:search%'`
+   - If `filter !== "all"`: add `AND type = :filter`
+2. Run a `COUNT(*)` query with those conditions → `total`
+3. Run the SELECT with ORDER BY, LIMIT, OFFSET:
+   - `sort === "newest"` → `ORDER BY created_at DESC`
+   - `sort === "name"` → `ORDER BY name ASC`
+   - `LIMIT pageSize OFFSET page * pageSize`
+4. For each row, compute streak/weekly/monthly (same as current `list`) using `input.today`
+
+**Habit list sort options (limited to DB-sortable fields):**
+| Option | SQL |
+|--------|-----|
+| Newest first (default) | `ORDER BY created_at DESC` |
+| Name A→Z | `ORDER BY name ASC` |
+
+Streak/week/month sort is dropped — those require aggregating all log dates and are out of
+scope for this iteration.
+
+**Frontend `habits.index.tsx` changes:**
+- Replace `trpc.habits.listAll.useQuery()` with `trpc.habits.listAll.useQuery({ today, page, pageSize, search, filter, sort })`
+- Derive `today` from `localToday()`
+- On search change: debounce 300 ms, reset page to 0
+- Show total count and pagination controls using `data.total`
+
+---
+
+### 14. goals.list — paginated endpoint
+
+**Updated tRPC input:**
+```ts
+z.object({
+  page:     z.number().int().min(0).default(0),
+  pageSize: z.number().int().min(1).max(100).default(10),
+  search:   z.string().max(255).optional(),
+  filter:   z.enum(["all", "streak", "count"]).default("all"),
+  sort:     z.enum(["date_asc", "title_asc", "value_desc"]).default("date_asc"),
+})
+```
+
+**Return type:** `{ items: Goal[], total: number }`
+
+**Backend logic (in `goals.ts`):**
+1. Join `goals` with `habits` on `goals.habit_id = habits.id`
+2. WHERE: `habits.user_id = :uid`
+   - If `search`: add `AND (goals.title LIKE '%:search%' OR habits.name LIKE '%:search%')`
+   - If `filter !== "all"`: add `AND goals.target_type = :filter`
+3. Run a `COUNT(*)` → `total`
+4. Run SELECT goals.* with:
+   - `sort === "date_asc"` → `ORDER BY goals.target_date ASC`
+   - `sort === "title_asc"` → `ORDER BY goals.title ASC`
+   - `sort === "value_desc"` → `ORDER BY goals.target_value DESC`
+   - `LIMIT pageSize OFFSET page * pageSize`
+
+**Frontend `goals.index.tsx` changes:**
+- Replace `trpc.goals.list.useQuery()` with paginated version
+- On search change: debounce 300 ms, reset page to 0
+- Show total and pagination controls
+
+---
+
 ## Out of scope
 
-- Timezone-aware "today" detection (would require shipping user timezone to the backend; all
-  current code uses UTC, which is consistent even if off by up to ±12 h).
-- Pagination on the backend (list sizes are small).
+- Storing user timezone preference (not needed — client passes local date).
 - Goal edit: changing `targetType` (streak ↔ count) — too risky without migrations for
   existing data.
