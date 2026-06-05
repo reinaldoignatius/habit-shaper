@@ -119,7 +119,8 @@ export const habitsRouter = router({
       pageSize: z.number().int().min(1).max(100).default(10),
       search: z.string().max(255).optional(),
       filter: z.enum(["all", "build", "break"]).default("all"),
-      sort: z.enum(["newest", "name"]).default("newest"),
+      sortBy: z.enum(["date", "name"]).default("date"),
+      sortDir: z.enum(["asc", "desc"]).default("desc"),
     }))
     .query(async ({ ctx, input }) => {
       const conditions = and(
@@ -134,7 +135,10 @@ export const habitsRouter = router({
         .from(habits)
         .where(conditions);
 
-      const orderByClause = input.sort === "name" ? asc(habits.name) : desc(habits.createdAt);
+      const orderByClause = input.sortBy === "name"
+        ? (input.sortDir === "asc" ? asc(habits.name) : desc(habits.name))
+        : (input.sortDir === "asc" ? asc(habits.createdAt) : desc(habits.createdAt));
+
       const rows = await ctx.db
         .select()
         .from(habits)

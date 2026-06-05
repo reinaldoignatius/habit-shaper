@@ -57,4 +57,12 @@ maybe("router integration", () => {
     const result = await c.habits.listTracked({ today: "2026-01-01" });
     expect(Array.isArray(result)).toBe(true);
   });
+
+  it("habits.list accepts sortDir param", async () => {
+    const { caller: c } = caller(cookie);
+    const asc = await c.habits.list({ today: "2026-01-01", sortBy: "name", sortDir: "asc" });
+    const desc = await c.habits.list({ today: "2026-01-01", sortBy: "name", sortDir: "desc" });
+    expect(asc.items).toBeDefined();
+    expect(desc.items).toBeDefined();
+  });
 });
