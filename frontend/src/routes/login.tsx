@@ -23,8 +23,8 @@ function LoginPage() {
     resolver: zodResolver(schema),
   });
   const login = trpc.auth.login.useMutation({
-    onSuccess: async () => {
-      await utils.auth.me.invalidate();
+    onSuccess: (data) => {
+      utils.auth.me.setData(undefined, data);
       navigate({ to: "/" });
     },
   });
