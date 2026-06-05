@@ -31,7 +31,7 @@ maybe("router integration", () => {
 
   it("rejects habit listing without a session", async () => {
     const { caller: c } = caller();
-    await expect(c.habits.list()).rejects.toThrow();
+    await expect(c.habits.list({})).rejects.toThrow();
   });
 
   it("creates a habit, toggles a log, and reflects the streak", async () => {
