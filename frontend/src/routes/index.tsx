@@ -2,16 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { trpc } from "@/lib/trpc";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { HabitCard } from "@/components/HabitCard";
+import { localToday } from "@/lib/today";
 
 export const Route = createFileRoute("/")({ component: DashboardPage });
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function Dashboard() {
-  const today = todayStr();
-  const habits = trpc.habits.list.useQuery();
+  const today = localToday();
+  const habits = trpc.habits.list.useQuery({ today });
 
   if (habits.isLoading) return <p className="text-muted-foreground">Loading…</p>;
   if (!habits.data || habits.data.length === 0)

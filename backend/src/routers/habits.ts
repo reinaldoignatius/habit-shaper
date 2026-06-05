@@ -25,35 +25,41 @@ function computeStreak(type: "build" | "break", logs: string[], createdAt: strin
 }
 
 export const habitsRouter = router({
-  list: protectedProcedure.query(async ({ ctx }) => {
-    const rows = await ctx.db.select().from(habits).where(and(eq(habits.userId, ctx.userId), isNull(habits.archivedAt)));
-    const t = today();
-    return Promise.all(rows.map(async (h: any) => {
-      const logs = await loadLogDates(ctx.db, h.id);
-      const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
-      return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
-    }));
-  }),
+  list: protectedProcedure
+    .input(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const t = input?.today ?? today();
+      const rows = await ctx.db.select().from(habits).where(
+        and(eq(habits.userId, ctx.userId), isNull(habits.archivedAt))
+      );
+      return Promise.all(rows.map(async (h: any) => {
+        const logs = await loadLogDates(ctx.db, h.id);
+        const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
+        return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
+      }));
+    }),
 
-  getById: protectedProcedure.input(z.object({ id: z.number() })).query(async ({ ctx, input }) => {
-    const habit = await requireOwnHabit(ctx, input.id);
-    const logs = await loadLogDates(ctx.db, habit.id);
-    const t = today();
-    const createdAt = new Date(habit.createdAt).toISOString().slice(0, 10);
-    const habitGoals = await ctx.db.select().from(goals).where(eq(goals.habitId, habit.id));
-    return {
-      ...habit,
-      logDates: logs,
-      streak: computeStreak(habit.type, logs, createdAt, t),
-      weekly: weeklyRate(logs, t),
-      monthly: monthlyRate(logs, t),
-      goals: habitGoals.map((g: any) => {
-        const ps = g.periodStart ? new Date(g.periodStart).toISOString().slice(0, 10) : null;
-        const td = new Date(g.targetDate).toISOString().slice(0, 10);
-        return { ...g, progress: goalProgress({ targetType: g.targetType, targetValue: g.targetValue, periodStart: ps, targetDate: td }, habit.type, logs, t) };
-      }),
-    };
-  }),
+  getById: protectedProcedure
+    .input(z.object({ id: z.number(), today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
+    .query(async ({ ctx, input }) => {
+      const habit = await requireOwnHabit(ctx, input.id);
+      const logs = await loadLogDates(ctx.db, habit.id);
+      const t = input.today ?? today();
+      const createdAt = new Date(habit.createdAt).toISOString().slice(0, 10);
+      const habitGoals = await ctx.db.select().from(goals).where(eq(goals.habitId, habit.id));
+      return {
+        ...habit,
+        logDates: logs,
+        streak: computeStreak(habit.type, logs, createdAt, t),
+        weekly: weeklyRate(logs, t),
+        monthly: monthlyRate(logs, t),
+        goals: habitGoals.map((g: any) => {
+          const ps = g.periodStart ? new Date(g.periodStart).toISOString().slice(0, 10) : null;
+          const td = new Date(g.targetDate).toISOString().slice(0, 10);
+          return { ...g, progress: goalProgress({ targetType: g.targetType, targetValue: g.targetValue, periodStart: ps, targetDate: td }, habit.type, logs, t) };
+        }),
+      };
+    }),
 
   create: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(255), type: z.enum(["build", "break"]) }))
