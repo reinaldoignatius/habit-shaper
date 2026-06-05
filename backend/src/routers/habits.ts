@@ -31,7 +31,7 @@ export const habitsRouter = router({
     return Promise.all(rows.map(async (h: any) => {
       const logs = await loadLogDates(ctx.db, h.id);
       const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
-      return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t) };
+      return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
     }));
   }),
 
