@@ -21,7 +21,7 @@ Status filtering is computed server-side. The `goals.list` procedure adds a `sta
 
 Current sort options (`date_asc`, `title_asc`, `value_desc`) are replaced with a field + direction model. The UI shows the sort field as a labeled control; clicking the active sort field toggles direction. Backend receives `sortBy: "date" | "title" | "value"` and `sortDir: "asc" | "desc"`.
 
-The same bi-directional sort applies to the habits list (`habits.list` / `habits.listAll`): sort by `newest | name`, each toggleable.
+The same bi-directional sort applies to the habits list page. The existing unlabeled filter (build/break) and sort (newest/name) controls get visible labels matching the goals pattern. Sort becomes bi-directional: clicking the active field toggles direction. Backend receives `sortBy: "newest" | "name"` and `sortDir: "asc" | "desc"`.
 
 ## Habit detail — active goals only
 
@@ -51,11 +51,6 @@ Replace `any` in backend routers with Drizzle's inferred types:
 
 Frontend `any` casts in `habits.$habitId.tsx` (goal filter callbacks) are replaced with types inferred from `RouterOutput`.
 
-## API rename
+## API naming — no rename
 
-| Before | After | Used by |
-|---|---|---|
-| `habits.list` | `habits.dashboard` | Dashboard (`index.tsx`), all invalidations |
-| `habits.listAll` | `habits.list` | Habits management page |
-
-Both backend procedures and all frontend call sites are updated together. The dashboard endpoint keeps its `isNull(untrackedAt)` filter; the management endpoint keeps pagination + search.
+`habits.list` and `habits.listAll` keep their current names. `habits.list` returns tracked (non-untracked, non-archived) habits as a simple array — used by the dashboard and the goal creation habit selector. `habits.listAll` returns all non-archived habits with pagination and search — used by the habits management page. The names are accurate enough; renaming would be churn for no semantic gain.
