@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -19,6 +20,8 @@ type FormValues = z.infer<typeof schema>;
 function LoginPage() {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
+  const me = trpc.auth.me.useQuery(undefined, { retry: false });
+  useEffect(() => { if (me.data) navigate({ to: "/" }); }, [me.data]);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
