@@ -31,7 +31,7 @@ maybe("router integration", () => {
 
   it("rejects habit listing without a session", async () => {
     const { caller: c } = caller();
-    await expect(c.habits.list({})).rejects.toThrow();
+    await expect(c.habits.listTracked({})).rejects.toThrow();
   });
 
   it("creates a habit, toggles a log, and reflects the streak", async () => {
@@ -48,13 +48,13 @@ maybe("router integration", () => {
     const { caller: c } = caller(cookie);
     const habit = await c.habits.create({ name: "Read", type: "build" });
     const goal = await c.goals.create({ habitId: habit.id, title: "30-day streak", targetType: "streak", targetValue: 30, targetDate: "2026-12-31" });
-    const result = await c.goals.list();
+    const result = await c.goals.list({});
     expect(result.items.some((g: any) => g.id === goal.id)).toBe(true);
   });
 
   it("accepts today param and returns habits list", async () => {
     const { caller: c } = caller(cookie);
-    const result = await c.habits.list({ today: "2026-01-01" });
+    const result = await c.habits.listTracked({ today: "2026-01-01" });
     expect(Array.isArray(result)).toBe(true);
   });
 });

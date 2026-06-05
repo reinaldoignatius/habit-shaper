@@ -25,7 +25,7 @@ function computeStreak(type: "build" | "break", logs: string[], createdAt: strin
 }
 
 export const habitsRouter = router({
-  list: protectedProcedure
+  listTracked: protectedProcedure
     .input(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
     .query(async ({ ctx, input }) => {
       const t = input.today ?? today();
@@ -112,7 +112,7 @@ export const habitsRouter = router({
     return archived;
   }),
 
-  listAll: protectedProcedure
+  list: protectedProcedure
     .input(z.object({
       today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       page: z.number().int().min(0).default(0),
