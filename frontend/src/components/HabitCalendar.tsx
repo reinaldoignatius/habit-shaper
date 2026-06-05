@@ -2,6 +2,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { localToday } from "@/lib/today";
 
 interface Props {
   habitId: number;
@@ -49,7 +50,7 @@ function useHabitCalendar(habitId: number, logDates: string[]) {
 
   const { cells, monthLabel } = buildGrid(month.year, month.month);
   const logged = new Set(logDates);
-  const todayStr = ymd(new Date());
+  const todayStr = localToday();
 
   return {
     cells,
