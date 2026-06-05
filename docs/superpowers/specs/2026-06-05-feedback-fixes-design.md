@@ -162,28 +162,47 @@ Note: break+count has no equivalent impossibility check — you can always choos
 
 The `goalProgress` function signature gains `today` as an explicit param (it already receives it). No caller change needed.
 
-**achievedAt locking — all goal types:**
+**achievedAt locking + effectiveToday — all goal types:**
 
-A streak goal's "current streak" is always recalculated from today's logs. If you achieve a 30-day streak goal on June 1 but then break the streak on June 2, tomorrow's calculation shows `status: "on_track"` — the achievement is lost. This is wrong.
+Two problems to solve:
 
-Fix: the first time `goalProgress` returns `achieved: true` for a goal, the backend saves `achievedAt = now` to the DB. On all future reads, if `g.achievedAt IS NOT NULL`, the backend short-circuits and always returns `{ status: "achieved", achieved: true }` without recalculating.
+1. **Streak goals break after achievement.** If a 30-day streak goal is achieved on June 1 but the streak breaks on June 2, tomorrow's recalculation shows `on_track` — the achievement is gone. Fix: lazily set `achievedAt` the first time `goalProgress` returns `achieved`. On all future reads, short-circuit immediately if `g.achievedAt IS NOT NULL`.
 
-Implementation in `habits.getById`:
+2. **Past failed goals keep recalculating against today.** A streak goal past its `targetDate` would compute `buildStreak(logs, today)` which uses today's streak — meaningless for a goal that ended months ago. Fix: use `effectiveToday = min(today, targetDate)` so past goals are always evaluated as if it's still their deadline.
+
+**effectiveToday edge case (streak only):** when `effectiveToday = targetDate` and `streak = target − 1`, `daysAvailable(targetDate, targetDate) = 1` and `needed = 1`, so `1 < 1 = false` — the check falls through to `on_track` even though the goal period is over. Fix: in the backend, after calling `goalProgress`, if `finalized = true` (i.e. `today > targetDate`) and result is still `on_track`, override to `failed`. Count goals are not affected — they always resolve to `achieved` or `failed` when `effectiveToday = targetDate` via the deadline check.
+
+**Implementation in `habits.getById` (per goal row):**
 ```ts
-// For each goal row:
+const td = asDate(g.targetDate);
+const ps = g.periodStart ? asDate(g.periodStart) : null;
+
+// Short-circuit: already locked as achieved
 if (g.achievedAt) {
-  // Already locked in — don't recalculate
-  return { ...g, progress: { current: 0, target: g.targetValue, achieved: true, status: "achieved" as const } };
+  return { ...g, progress: { current: g.targetValue, target: g.targetValue, achieved: true, status: "achieved" as const } };
 }
-const progress = goalProgress({ ... }, habit.type, logs, t);
-if (progress.achieved) {
-  // Lazily lock achievedAt on first detection
+
+const finalized = t > td;                        // today is strictly past the deadline
+const effectiveToday = finalized ? td : t;       // for past goals, snapshot at targetDate
+
+const progress = goalProgress(
+  { targetType: g.targetType, targetValue: g.targetValue, periodStart: ps, targetDate: td },
+  habit.type, logs, effectiveToday,
+);
+
+// Override on_track to failed for finalized goals (streak edge case)
+const finalStatus = finalized && progress.status === "on_track" ? "failed" : progress.status;
+const finalProgress = { ...progress, status: finalStatus, achieved: finalStatus === "achieved" };
+
+// Lazily lock achievedAt (fires at most once per goal, idempotent)
+if (finalProgress.achieved) {
   await ctx.db.update(goals).set({ achievedAt: new Date() }).where(eq(goals.id, g.id));
 }
-return { ...g, progress };
+
+return { ...g, progress: finalProgress };
 ```
 
-This is a lazy-write in a read endpoint — acceptable here because it fires at most once per goal and is idempotent.
+`goalProgress` itself is unchanged — the override logic lives entirely in the backend handler.
 
 **Frontend GoalProgress component** should render:
 - `"on_track"` → progress bar (existing style)
