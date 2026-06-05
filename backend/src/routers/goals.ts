@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, like, or, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, goals } from "../db/schema.js";
 
@@ -28,17 +28,93 @@ function toDate(s: string): Date {
 }
 
 export const goalsRouter = router({
-  list: protectedProcedure.query(async ({ ctx }) => {
-    const userHabits = await ctx.db.select({ id: habits.id }).from(habits).where(eq(habits.userId, ctx.userId));
-    const ids = userHabits.map((h: any) => h.id);
-    if (ids.length === 0) return [];
-    return ctx.db.select().from(goals).where(inArray(goals.habitId, ids));
-  }),
+  list: protectedProcedure
+    .input(z.object({
+      page: z.number().int().min(0).default(0),
+      pageSize: z.number().int().min(1).max(100).default(10),
+      search: z.string().max(255).optional(),
+      filter: z.enum(["all", "streak", "count"]).default("all"),
+      sort: z.enum(["date_asc", "title_asc", "value_desc"]).default("date_asc"),
+    }).optional())
+    .query(async ({ ctx, input }) => {
+      const page = input?.page ?? 0;
+      const pageSize = input?.pageSize ?? 10;
+      const search = input?.search;
+      const filter = input?.filter ?? "all";
+      const sort = input?.sort ?? "date_asc";
+
+      const conditions = and(
+        eq(habits.userId, ctx.userId),
+        search
+          ? or(
+              like(goals.title, `%${search}%`),
+              like(habits.name, `%${search}%`),
+            )
+          : undefined,
+        filter !== "all" ? eq(goals.targetType, filter as "streak" | "count") : undefined,
+      );
+
+      const orderByClause =
+        sort === "title_asc" ? asc(goals.title) :
+        sort === "value_desc" ? desc(goals.targetValue) :
+        asc(goals.targetDate);
+
+      const [{ total }] = await ctx.db
+        .select({ total: sql<number>`count(*)` })
+        .from(goals)
+        .innerJoin(habits, eq(goals.habitId, habits.id))
+        .where(conditions);
+
+      const items = await ctx.db
+        .select({
+          id: goals.id,
+          habitId: goals.habitId,
+          title: goals.title,
+          targetType: goals.targetType,
+          targetValue: goals.targetValue,
+          targetDate: goals.targetDate,
+          periodStart: goals.periodStart,
+          achievedAt: goals.achievedAt,
+          createdAt: goals.createdAt,
+          updatedAt: goals.updatedAt,
+        })
+        .from(goals)
+        .innerJoin(habits, eq(goals.habitId, habits.id))
+        .where(conditions)
+        .orderBy(orderByClause)
+        .limit(pageSize)
+        .offset(page * pageSize);
+
+      return { items, total: Number(total) };
+    }),
 
   listByHabit: protectedProcedure.input(z.object({ habitId: z.number() })).query(async ({ ctx, input }) => {
     await requireOwnHabit(ctx, input.habitId);
     return ctx.db.select().from(goals).where(eq(goals.habitId, input.habitId));
   }),
+
+  getById: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ ctx, input }) => {
+      const rows = await ctx.db
+        .select({
+          id: goals.id,
+          habitId: goals.habitId,
+          title: goals.title,
+          targetType: goals.targetType,
+          targetValue: goals.targetValue,
+          targetDate: goals.targetDate,
+          periodStart: goals.periodStart,
+          achievedAt: goals.achievedAt,
+          createdAt: goals.createdAt,
+          updatedAt: goals.updatedAt,
+        })
+        .from(goals)
+        .innerJoin(habits, eq(goals.habitId, habits.id))
+        .where(and(eq(goals.id, input.id), eq(habits.userId, ctx.userId)));
+      if (!rows.length) throw new TRPCError({ code: "NOT_FOUND" });
+      return rows[0];
+    }),
 
   create: protectedProcedure.input(goalInput).mutation(async ({ ctx, input }) => {
     await requireOwnHabit(ctx, input.habitId);
