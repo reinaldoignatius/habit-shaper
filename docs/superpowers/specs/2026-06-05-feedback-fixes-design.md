@@ -106,20 +106,9 @@ full-period target.
 
 ---
 
-### 7. Fix break + count goal: on-track vs fail
+### 7. Fix goal status: on-track vs fail for all goal types
 
-**Current:** For `break` + `count` goals, `achieved = count <= targetValue`. This means a
-goal with 2 relapses and a limit of 3 shows "achieved" from day 1 — which is wrong.
-
-**New semantics:**
-
-| Condition | Status |
-|-----------|--------|
-| `count > targetValue` | **failed** (exceeded limit) |
-| `today >= targetDate AND count <= targetValue` | **achieved** (made it to end cleanly) |
-| `today < targetDate AND count <= targetValue` | **on_track** |
-
-**`GoalProgressResult` interface change:**
+**`GoalProgressResult` interface change** (add `status` field, keep `achieved` for compat):
 
 ```ts
 export type GoalStatus = "on_track" | "achieved" | "failed";
@@ -127,24 +116,47 @@ export type GoalStatus = "on_track" | "achieved" | "failed";
 export interface GoalProgressResult {
   current: number;
   target: number;
-  achieved: boolean;   // kept for backwards compat; true when status === "achieved"
+  achieved: boolean;   // true when status === "achieved"
   status: GoalStatus;
 }
 ```
 
-**Updated `goalProgress` logic (break + count branch):**
-
+Add a helper to `stats.ts`:
 ```ts
-if (current > goal.targetValue) {
-  return { current, target: goal.targetValue, achieved: false, status: "failed" };
+/** Inclusive calendar days between two YYYY-MM-DD strings (min 0). */
+export function daysAvailable(today: string, targetDate: string): number {
+  const diff = (new Date(`${targetDate}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86_400_000;
+  return Math.max(0, Math.floor(diff) + 1); // +1 to include today
 }
-if (today >= goal.targetDate) {
-  return { current, target: goal.targetValue, achieved: true, status: "achieved" };
-}
-return { current, target: goal.targetValue, achieved: false, status: "on_track" };
 ```
 
-All other branches (build+count, build+streak, break+streak) get `status: achieved ? "achieved" : "on_track"`.
+**Break + count:**
+
+| Condition | Status |
+|-----------|--------|
+| `count > targetValue` | **failed** (exceeded allowed relapses) |
+| `today >= targetDate AND count <= targetValue` | **achieved** (made it to deadline) |
+| `today < targetDate AND count <= targetValue` | **on_track** |
+
+**All streak goals (build or break):**
+
+| Condition | Status |
+|-----------|--------|
+| `currentStreak >= targetValue` | **achieved** |
+| `daysAvailable(today, targetDate) < (targetValue - currentStreak)` | **failed** (mathematically impossible to reach target in time) |
+| otherwise | **on_track** |
+
+For example: streak goal of 30 days, currentStreak = 5, targetDate is 10 days away → need 25 more consecutive days but only 10 remain → **failed**.
+
+**Build + count:**
+
+| Condition | Status |
+|-----------|--------|
+| `count >= targetValue` | **achieved** |
+| `today >= targetDate AND count < targetValue` | **failed** (deadline passed without reaching target) |
+| otherwise | **on_track** |
+
+The `goalProgress` function signature gains `today` as an explicit param (it already receives it). No caller change needed.
 
 **Frontend GoalProgress component** should render:
 - `"on_track"` → progress bar (existing style)
@@ -187,9 +199,6 @@ opposite of what the user wants to see.
 - sub-label → `${h.monthly.completed} relapsed`
 
 The `streak` / `cleanStreak` scalar value itself remains as-is (it is correct).
-
-> **Clarification needed:** If the intent is something other than "days clean ≠ relapses",
-> please correct the interpretation above before implementation begins.
 
 ---
 
@@ -265,11 +274,10 @@ All filtering/sorting/pagination is **client-side** (the list is small enough).
 |---------|---------|
 | Search | Text input, filters by `habit.name` (case-insensitive) |
 | Filter | "All" / "Build" / "Break" (default: All) |
-| Sort | "Name A→Z" (default) / "Streak ↓" / "Week ↓" / "Month ↓" |
+| Sort | "Newest first" (default, by `createdAt` desc) / "Name A→Z" / "Streak ↓" / "Week ↓" / "Month ↓" |
 | Pagination | 10 per page, prev/next buttons |
 
-Default sort: **Name A→Z** (as habits have no `targetDate`; the user specified "target date
-by default" — see goal list below).
+Default sort: **Newest first** (by `createdAt` descending).
 
 ---
 
