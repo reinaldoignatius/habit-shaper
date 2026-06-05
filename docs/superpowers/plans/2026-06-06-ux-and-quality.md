@@ -100,31 +100,41 @@ const habits = trpc.habits.listTracked.useQuery({ today });
 const habits = trpc.habits.listTracked.useQuery({});
 ```
 
-- [ ] **Step 3: `HabitCard.tsx` — update two invalidations**
+- [ ] **Step 3: `HabitCard.tsx` — update invalidations (add `list` alongside `listTracked`)**
+
+Every mutation must invalidate both — `listTracked` keeps the dashboard fresh, `list` keeps the management page fresh.
 
 ```ts
-// toggle onSuccess — was: utils.habits.list.invalidate()
+// toggle onSuccess
 utils.habits.listTracked.invalidate();
+utils.habits.list.invalidate();
+utils.habits.getById.invalidate({ id: habit.id });
 
-// untrack onSuccess — was: utils.habits.list.invalidate()
+// untrack onSuccess
 utils.habits.listTracked.invalidate();
+utils.habits.list.invalidate();
 ```
 
-- [ ] **Step 4: `habits.$habitId.tsx` — update invalidation**
+- [ ] **Step 4: `habits.$habitId.tsx` — update invalidations**
 
 ```ts
-// retrack onSuccess — was: utils.habits.list.invalidate()
+// retrack onSuccess
+utils.habits.getById.invalidate({ id });
 utils.habits.listTracked.invalidate();
+utils.habits.list.invalidate();
 ```
 
-- [ ] **Step 5: `habits.$habitId_.edit.tsx` — update two invalidations**
+- [ ] **Step 5: `habits.$habitId_.edit.tsx` — update invalidations**
 
 ```ts
-// update onSuccess — was: utils.habits.list.invalidate()
+// update onSuccess
+utils.habits.getById.invalidate({ id });
 utils.habits.listTracked.invalidate();
+utils.habits.list.invalidate();
 
-// archive onSuccess — was: utils.habits.list.invalidate()
+// archive onSuccess
 utils.habits.listTracked.invalidate();
+utils.habits.list.invalidate();
 ```
 
 - [ ] **Step 6: `habits.index.tsx` — update query to new `habits.list`**
