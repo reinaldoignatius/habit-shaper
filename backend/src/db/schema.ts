@@ -26,6 +26,7 @@ export const habits = mysqlTable("habits", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
   archivedAt: timestamp("archived_at"),
+  untrackedAt: timestamp("untracked_at"),
 });
 
 export const habitLogs = mysqlTable(
