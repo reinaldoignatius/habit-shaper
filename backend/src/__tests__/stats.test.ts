@@ -107,7 +107,7 @@ describe("goalProgress", () => {
     expect(r.achieved).toBe(true); // build: >= target
   });
 
-  it("break count goal: achieved while relapses stay <= target", () => {
+  it("break count goal: on_track while relapses stay <= target before deadline", () => {
     const r = goalProgress(
       { targetType: "count", targetValue: 3, periodStart: "2026-06-01", targetDate: "2026-06-30" },
       "break",
@@ -115,7 +115,8 @@ describe("goalProgress", () => {
       today,
     );
     expect(r.current).toBe(2);
-    expect(r.achieved).toBe(true); // break: <= target
+    expect(r.status).toBe("on_track");
+    expect(r.achieved).toBe(false);
   });
 
   it("break count goal: not achieved once relapses exceed target", () => {
@@ -126,5 +127,72 @@ describe("goalProgress", () => {
       today,
     );
     expect(r.achieved).toBe(false);
+    expect(r.status).toBe("failed");
+  });
+});
+
+describe("goalProgress – status", () => {
+  it("break+count: on_track when under limit before deadline", () => {
+    const r = goalProgress(
+      { targetType: "count", targetValue: 3, periodStart: "2026-06-01", targetDate: "2026-06-30" },
+      "break", ["2026-06-02"], "2026-06-05",
+    );
+    expect(r.status).toBe("on_track");
+    expect(r.achieved).toBe(false);
+  });
+
+  it("break+count: failed when count exceeds targetValue", () => {
+    const r = goalProgress(
+      { targetType: "count", targetValue: 1, periodStart: "2026-06-01", targetDate: "2026-06-30" },
+      "break", ["2026-06-02", "2026-06-04"], "2026-06-05",
+    );
+    expect(r.status).toBe("failed");
+    expect(r.achieved).toBe(false);
+  });
+
+  it("break+count: achieved when at deadline without exceeding", () => {
+    const r = goalProgress(
+      { targetType: "count", targetValue: 3, periodStart: "2026-06-01", targetDate: "2026-06-05" },
+      "break", ["2026-06-02"], "2026-06-05",
+    );
+    expect(r.status).toBe("achieved");
+    expect(r.achieved).toBe(true);
+  });
+
+  it("streak: failed when days remaining < days needed", () => {
+    // need 30-streak, current=5, daysAvailable("2026-06-05","2026-06-14")=10, need 25 → failed
+    const logs = ["2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05"];
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 30, periodStart: null, targetDate: "2026-06-14" },
+      "build", logs, "2026-06-05",
+    );
+    expect(r.status).toBe("failed");
+  });
+
+  it("streak: on_track when days remaining >= days needed", () => {
+    const logs = ["2026-06-01","2026-06-02","2026-06-03","2026-06-04","2026-06-05"];
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 8, periodStart: null, targetDate: "2026-06-14" },
+      "build", logs, "2026-06-05",
+    );
+    // need 3 more, 10 days available → on_track
+    expect(r.status).toBe("on_track");
+  });
+
+  it("build+count: failed when deadline passed without reaching target", () => {
+    const r = goalProgress(
+      { targetType: "count", targetValue: 10, periodStart: "2026-05-01", targetDate: "2026-06-04" },
+      "build", ["2026-05-01","2026-05-02"], "2026-06-05",
+    );
+    expect(r.status).toBe("failed");
+  });
+
+  it("build+count: failed when impossible to log enough before deadline", () => {
+    // need 10, have 2, today=Jun 5, targetDate=Jun 10 → daysAvailable=6 but need 8 more → impossible
+    const r = goalProgress(
+      { targetType: "count", targetValue: 10, periodStart: "2026-06-01", targetDate: "2026-06-10" },
+      "build", ["2026-06-01","2026-06-02"], "2026-06-05",
+    );
+    expect(r.status).toBe("failed"); // need 8 more, only 6 days available
   });
 });

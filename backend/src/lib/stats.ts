@@ -80,10 +80,22 @@ export interface GoalSpec {
   targetDate: string;
 }
 
+export type GoalStatus = "on_track" | "achieved" | "failed";
+
+/** Inclusive calendar days from today to targetDate (min 0). */
+export function daysAvailable(today: string, targetDate: string): number {
+  const diff =
+    (new Date(`${targetDate}T00:00:00Z`).getTime() -
+      new Date(`${today}T00:00:00Z`).getTime()) /
+    86_400_000;
+  return Math.max(0, Math.floor(diff) + 1);
+}
+
 export interface GoalProgressResult {
   current: number;
   target: number;
   achieved: boolean;
+  status: GoalStatus;
 }
 
 export function goalProgress(
@@ -97,13 +109,31 @@ export function goalProgress(
       habitType === "build"
         ? buildStreak(logDates, today)
         : cleanStreak(logDates, today, goal.periodStart ?? today);
-    return { current, target: goal.targetValue, achieved: current >= goal.targetValue };
+    if (current >= goal.targetValue)
+      return { current, target: goal.targetValue, achieved: true, status: "achieved" };
+    if (daysAvailable(today, goal.targetDate) < goal.targetValue - current)
+      return { current, target: goal.targetValue, achieved: false, status: "failed" };
+    return { current, target: goal.targetValue, achieved: false, status: "on_track" };
   }
 
-  // count goal: logs within [periodStart, targetDate]
+  // count goal
   const start = goal.periodStart ?? "0000-01-01";
   const current = logDates.filter((d) => d >= start && d <= goal.targetDate).length;
-  const achieved =
-    habitType === "build" ? current >= goal.targetValue : current <= goal.targetValue;
-  return { current, target: goal.targetValue, achieved };
+
+  if (habitType === "break") {
+    if (current > goal.targetValue)
+      return { current, target: goal.targetValue, achieved: false, status: "failed" };
+    if (today >= goal.targetDate)
+      return { current, target: goal.targetValue, achieved: true, status: "achieved" };
+    return { current, target: goal.targetValue, achieved: false, status: "on_track" };
+  }
+
+  // build + count
+  if (current >= goal.targetValue)
+    return { current, target: goal.targetValue, achieved: true, status: "achieved" };
+  if (today >= goal.targetDate)
+    return { current, target: goal.targetValue, achieved: false, status: "failed" };
+  if ((goal.targetValue - current) > daysAvailable(today, goal.targetDate))
+    return { current, target: goal.targetValue, achieved: false, status: "failed" };
+  return { current, target: goal.targetValue, achieved: false, status: "on_track" };
 }
