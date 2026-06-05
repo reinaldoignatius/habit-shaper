@@ -16,7 +16,8 @@ function HabitsList() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "build" | "break">("all");
-  const [sort, setSort] = useState<"newest" | "name">("newest");
+  const [sortBy, setSortBy] = useState<"date" | "name">("date");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
 
@@ -25,7 +26,7 @@ function HabitsList() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  useEffect(() => { setPage(0); }, [filter, sort]);
+  useEffect(() => { setPage(0); }, [filter, sortBy, sortDir]);
 
   const result = trpc.habits.list.useQuery({
     today: localToday(),
@@ -33,7 +34,8 @@ function HabitsList() {
     pageSize: PAGE_SIZE,
     search: search || undefined,
     filter,
-    sort,
+    sortBy,
+    sortDir,
   });
 
   const items = result.data?.items ?? [];
@@ -46,28 +48,42 @@ function HabitsList() {
         <h1 className="text-xl font-semibold">Habits</h1>
         <Link to="/habits/new"><Button size="sm">New habit</Button></Link>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <Input
           placeholder="Search habits…"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="max-w-xs"
         />
-        <Select value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
-          <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="build">Build</SelectItem>
-            <SelectItem value="break">Break</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(v) => setSort(v as typeof sort)}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="newest">Newest first</SelectItem>
-            <SelectItem value="name">Name A→Z</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Type</span>
+          <Select value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
+            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="build">Build</SelectItem>
+              <SelectItem value="break">Break</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Sort</span>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date">Date</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSortDir((d) => d === "asc" ? "desc" : "asc")}
+          >
+            {sortDir === "asc" ? "↑" : "↓"}
+          </Button>
+        </div>
       </div>
       {result.isLoading && <p className="text-muted-foreground">Loading…</p>}
       {items.map((h) => (
