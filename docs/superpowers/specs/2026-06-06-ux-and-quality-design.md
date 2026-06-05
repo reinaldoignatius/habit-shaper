@@ -51,6 +51,11 @@ Replace `any` in backend routers with Drizzle's inferred types:
 
 Frontend `any` casts in `habits.$habitId.tsx` (goal filter callbacks) are replaced with types inferred from `RouterOutput`.
 
-## API naming — no rename
+## API rename
 
-`habits.list` and `habits.listAll` keep their current names. `habits.list` returns tracked (non-untracked, non-archived) habits as a simple array — used by the dashboard and the goal creation habit selector. `habits.listAll` returns all non-archived habits with pagination and search — used by the habits management page. The names are accurate enough; renaming would be churn for no semantic gain.
+| Before | After | Semantic |
+|---|---|---|
+| `habits.list` | `habits.listTracked` | Simple array of tracked (non-untracked) habits — used by dashboard and goal form selector |
+| `habits.listAll` | `habits.list` | Paginated, search/filter/sort, all non-archived habits — used by habits management page |
+
+`listTracked` directly mirrors the `untrackedAt` column and avoids confusion with "active" (a term used in the goals context). Both backend procedures and all frontend call sites (queries, invalidations) are updated together.
