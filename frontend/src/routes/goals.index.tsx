@@ -18,8 +18,10 @@ function asDate(d: unknown): string {
 function GoalsList() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "streak" | "count">("all");
-  const [sort, setSort] = useState<"date_asc" | "title_asc" | "value_desc">("date_asc");
+  const [status, setStatus] = useState<"all" | "active" | "upcoming" | "past">("all");
+  const [type, setType] = useState<"all" | "streak" | "count">("all");
+  const [sortBy, setSortBy] = useState<"date" | "title" | "value">("date");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
 
@@ -28,14 +30,16 @@ function GoalsList() {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  useEffect(() => { setPage(0); }, [filter, sort]);
+  useEffect(() => { setPage(0); }, [status, type, sortBy, sortDir]);
 
   const result = trpc.goals.list.useQuery({
     page,
     pageSize: PAGE_SIZE,
     search: search || undefined,
-    filter,
-    sort,
+    status,
+    type,
+    sortBy,
+    sortDir,
   });
 
   const items = result.data?.items ?? [];
@@ -48,29 +52,55 @@ function GoalsList() {
         <h1 className="text-xl font-semibold">Goals</h1>
         <Link to="/goals/new"><Button size="sm">New goal</Button></Link>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <Input
           placeholder="Search goals…"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="max-w-xs"
         />
-        <Select value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
-          <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="streak">Streak</SelectItem>
-            <SelectItem value="count">Count</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(v) => setSort(v as typeof sort)}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="date_asc">Target date ↑</SelectItem>
-            <SelectItem value="title_asc">Title A→Z</SelectItem>
-            <SelectItem value="value_desc">Target value ↓</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Status</span>
+          <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="upcoming">Upcoming</SelectItem>
+              <SelectItem value="past">Past</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Type</span>
+          <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
+            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="streak">Streak</SelectItem>
+              <SelectItem value="count">Count</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Sort</span>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date">Date</SelectItem>
+              <SelectItem value="title">Title</SelectItem>
+              <SelectItem value="value">Value</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSortDir((d) => d === "asc" ? "desc" : "asc")}
+          >
+            {sortDir === "asc" ? "↑" : "↓"}
+          </Button>
+        </div>
       </div>
       {result.isLoading && <p className="text-muted-foreground">Loading…</p>}
       {items.length === 0 && !result.isLoading && <p className="text-muted-foreground">No goals found.</p>}
