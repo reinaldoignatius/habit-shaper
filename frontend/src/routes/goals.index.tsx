@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { localToday } from "@/lib/today";
+import { HabitCombobox } from "@/components/HabitCombobox";
 
 export const Route = createFileRoute("/goals/")({ component: () => (
   <ProtectedRoute><GoalsList /></ProtectedRoute>
@@ -25,14 +27,26 @@ function GoalsList() {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
 
+  const today = localToday();
+  const [habitId, setHabitId] = useState<number | undefined>(undefined);
+
+  const allHabits = trpc.habits.list.useQuery({
+    today,
+    page: 0,
+    pageSize: 200,
+    sortBy: "name",
+    sortDir: "asc",
+  });
+
   useEffect(() => {
     const t = setTimeout(() => { setSearch(searchInput); setPage(0); }, 300);
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  useEffect(() => { setPage(0); }, [status, type, sortBy, sortDir]);
+  useEffect(() => { setPage(0); }, [status, type, sortBy, sortDir, habitId]);
 
   const result = trpc.goals.list.useQuery({
+    today,
     page,
     pageSize: PAGE_SIZE,
     search: search || undefined,
@@ -40,6 +54,7 @@ function GoalsList() {
     type,
     sortBy,
     sortDir,
+    habitId,
   });
 
   const items = result.data?.items ?? [];
@@ -83,6 +98,15 @@ function GoalsList() {
           </Select>
         </div>
         <div className="flex items-center gap-1">
+          <span className="text-sm text-muted-foreground">Habit</span>
+          <HabitCombobox
+            habits={allHabits.data?.items ?? []}
+            value={habitId}
+            onChange={(id) => { setHabitId(id); setPage(0); }}
+            clearable
+          />
+        </div>
+        <div className="flex items-center gap-1">
           <span className="text-sm text-muted-foreground">Sort</span>
           <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
@@ -115,6 +139,17 @@ function GoalsList() {
                   ? ` · ${asDate(g.periodStart)} → ${asDate(g.targetDate)}`
                   : ` · by ${asDate(g.targetDate)}`}
               </div>
+              {g.progress.achieved ? (
+                <div className="text-xs text-green-600">
+                  {g.achievedAt ? `Achieved · ${asDate(g.achievedAt)}` : "Achieved"}
+                </div>
+              ) : g.progress.neverRelapsed ? (
+                <div className="text-xs text-muted-foreground">No relapses</div>
+              ) : (
+                <div className="text-xs text-muted-foreground">
+                  {g.progress.current}/{g.progress.target}
+                </div>
+              )}
             </div>
             <Link to="/goals/$goalId/edit" params={{ goalId: String(g.id) }}>
               <Button variant="outline" size="sm">Edit</Button>
