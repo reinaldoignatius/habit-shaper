@@ -44,6 +44,14 @@ maybe("router integration", () => {
     expect(detail.streak).toBe(1);
   });
 
+  it("rejects toggling a future date", async () => {
+    const { caller: c } = caller(cookie);
+    const habit = await c.habits.create({ name: "FutureDateTest", type: "build" });
+    await expect(
+      c.habitLogs.toggle({ habitId: habit.id, date: "2099-12-31" })
+    ).rejects.toThrow();
+  });
+
   it("creates and lists a goal", async () => {
     const { caller: c } = caller(cookie);
     const habit = await c.habits.create({ name: "Read", type: "build" });

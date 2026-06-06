@@ -8,6 +8,9 @@ export const habitLogsRouter = router({
   toggle: protectedProcedure
     .input(z.object({ habitId: z.number(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
     .mutation(async ({ ctx, input }) => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (input.date > today)
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot log a future date" });
       const [habit] = await ctx.db.select({ id: habits.id }).from(habits).where(and(eq(habits.id, input.habitId), eq(habits.userId, ctx.userId)));
       if (!habit) throw new TRPCError({ code: "NOT_FOUND" });
       const dateObj = new Date(input.date + "T00:00:00Z");
