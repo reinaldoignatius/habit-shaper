@@ -8,6 +8,11 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/goals/$goalId/edit")({ component: () => (
   <ProtectedRoute><EditGoal /></ProtectedRoute>
@@ -70,6 +75,12 @@ function EditGoal() {
         <form className="space-y-4" onSubmit={form.handleSubmit((data) =>
           update.mutate({ id, ...data, periodStart: data.periodStart ?? null })
         )}>
+          <FormItem>
+            <FormLabel>Habit</FormLabel>
+            <p className="text-sm py-2 px-3 rounded-lg border bg-muted text-muted-foreground">
+              {goal.habitName}
+            </p>
+          </FormItem>
           <FormField control={form.control} name="title" render={({ field }) => (
             <FormItem>
               <FormLabel>Title</FormLabel>
@@ -103,7 +114,21 @@ function EditGoal() {
           {update.error && <p className="text-sm text-red-600">{update.error.message}</p>}
           <div className="flex gap-2">
             <Button type="submit" disabled={update.isPending}>Save</Button>
-            <Button type="button" variant="destructive" onClick={() => del.mutate({ id })}>Delete</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="destructive">Delete</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete goal?</AlertDialogTitle>
+                  <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => del.mutate({ id })}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </form>
       </Form>
