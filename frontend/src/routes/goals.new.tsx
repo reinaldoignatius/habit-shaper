@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { trpc } from "@/lib/trpc";
 import { newGoalSchema, type NewGoalFormValues } from "@/lib/goalSchema";
+import { localToday } from "@/lib/today";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { HabitCombobox } from "@/components/HabitCombobox";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,12 @@ function useNewGoalForm() {
   const utils = trpc.useUtils();
   const search = useSearch({ from: "/goals/new" });
   const [habitId, setHabitId] = useState<number | undefined>(search.habitId);
-  const habits = trpc.habits.listTracked.useQuery({});
+  const habits = trpc.habits.list.useQuery({
+    today: localToday(),
+    pageSize: 500,
+    sortBy: "name",
+    sortDir: "asc",
+  });
 
   const form = useForm<NewGoalFormValues>({
     resolver: zodResolver(newGoalSchema),
@@ -74,12 +80,12 @@ function NewGoal() {
             <FormLabel>Habit</FormLabel>
             {fromHabitId ? (
               <p className="text-sm py-2 px-3 rounded-lg border bg-muted text-muted-foreground">
-                {(habits.data ?? []).find((h) => h.id === fromHabitId)?.name ?? "Loading…"}
+                {(habits.data?.items ?? []).find((h) => h.id === fromHabitId)?.name ?? "Loading…"}
               </p>
             ) : (
               <>
                 <HabitCombobox
-                  habits={habits.data ?? []}
+                  habits={habits.data?.items ?? []}
                   value={habitId}
                   onChange={setHabitId}
                 />
