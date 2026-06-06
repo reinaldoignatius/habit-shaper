@@ -122,6 +122,7 @@ export const goalsRouter = router({
         .select({
           id: goals.id,
           habitId: goals.habitId,
+          habitName: habits.name,
           title: goals.title,
           targetType: goals.targetType,
           targetValue: goals.targetValue,
