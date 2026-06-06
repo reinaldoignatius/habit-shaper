@@ -41,12 +41,40 @@ Migrations and demo seed data run automatically on first boot.
 | `SEED_ON_BOOT` | Seed demo data on first boot | `true` |
 
 ## Features
-- **Build habits** — mark complete per day, track consecutive-day streaks and weekly/monthly completion rates.
-- **Break habits** — log relapses; track clean streaks (days since last relapse). Shows "No relapses" when the habit has never been relapsed.
-- **Calendar** — toggle any past day (not the future) to backfill or correct history.
-- **Goals** — structured `streak` or `count` targets with a deadline; progress auto-computed live. Failed-but-future goals remain visible with a "Failed ✗" badge.
-- **Goals list** — filter by status, type, and habit; shows live progress, achieved date, or "No relapses" per goal.
-- **Auth** — email/password, JWT stored in an httpOnly cookie with a sliding session.
+
+**Habits**
+- **Build habits** — mark complete per day; consecutive-day streak resets on any missed day.
+- **Break habits** — log relapses; clean streak counts days since the last relapse. Shows "No relapses" when the habit has never been relapsed.
+- **Calendar** — toggle any past day to backfill or correct history; future days are locked.
+- **Untrack / retrack** — remove a habit from the dashboard without archiving it; retrack later to bring it back.
+- **Archive** — soft-deletes a habit (with confirmation); history is preserved.
+
+**Stats & progress**
+- **Streak** — consecutive build days, or days clean since last relapse for break habits.
+- **Weekly / monthly rates** — completion count vs elapsed days only (future days not counted as missed).
+- **Habit detail** — calendar, streak, weekly/monthly stats, and linked active goals in one page.
+
+**Goals**
+- **Streak goals** — reach N consecutive days by a deadline; detects mathematical impossibility early and marks them "Failed ✗".
+- **Count goals** — complete ≥ N times (build) or relapse ≤ N times (break) within a date window.
+- **Live progress** — computed on every load; achieved date stamped automatically and cleared if a retroactive log correction un-achieves the goal.
+- **Status** — `on_track`, `achieved` (green "Done ✓"), or `failed` (red "Failed ✗"). Goals that have failed but whose deadline hasn't passed yet remain visible.
+- **Goals list** — search by title or habit name; filter by status (Active / Upcoming / Past), type (Streak / Count), and habit; bi-directional sort; paginated.
+
+**Dashboard**
+- Lists all tracked habits with today's toggle button, streak, and weekly/monthly stats per card.
+- Empty state CTA when no habits are tracked.
+
+**Habits list**
+- Search, build/break filter, bi-directional sort (date or name), server-side pagination.
+
+**UX details**
+- Timezone-aware — the client passes its local date for all streak and rate calculations; no UTC drift.
+- Searchable combobox for habit selection in goal forms.
+- Confirmation dialogs before archive and goal deletion.
+
+**Auth**
+- Email/password; JWT in an `httpOnly; SameSite=Strict` cookie with sliding session expiry.
 
 ## Local development (recommended)
 
