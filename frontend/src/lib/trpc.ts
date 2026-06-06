@@ -3,8 +3,10 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import type { TRPCLink } from "@trpc/client";
 import type { AppRouter } from "@backend/trpc/router";
+import type { inferRouterOutputs } from "@trpc/server";
 
 export const trpc = createTRPCReact<AppRouter>();
+export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 

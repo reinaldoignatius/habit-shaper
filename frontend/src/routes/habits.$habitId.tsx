@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { trpc } from "@/lib/trpc";
+import type { RouterOutputs } from "@/lib/trpc";
 import { localToday } from "@/lib/today";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { GoalProgress } from "@/components/GoalProgress";
 export const Route = createFileRoute("/habits/$habitId")({
   component: () => <ProtectedRoute><HabitDetail /></ProtectedRoute>,
 });
+
+type HabitGoal = RouterOutputs["habits"]["getById"]["goals"][number];
 
 function asDate(d: unknown): string {
   return typeof d === "string" ? d.slice(0, 10) : new Date(d as string).toISOString().slice(0, 10);
@@ -43,7 +46,7 @@ function useHabitDetail(id: number) {
   const h = habitQuery.data;
 
   const activeGoals = h
-    ? h.goals.filter((g: any) => {
+    ? h.goals.filter((g: HabitGoal) => {
         if (g.achievedAt || g.progress.status === "failed") return false;
         const td = asDate(g.targetDate);
         if (td < today) return false;
@@ -115,7 +118,7 @@ function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]>
           {activeGoals.length === 0 && (
             <p className="text-sm text-muted-foreground">No active goals.</p>
           )}
-          {activeGoals.map((g: any) => (
+          {activeGoals.map((g: HabitGoal) => (
             <GoalProgress
               key={g.id}
               title={g.title}
