@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, eq, like, or, asc, desc, sql } from "drizzle-orm";
+import { and, eq, like, or, isNull, isNotNull, gte, lt, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, goals } from "../db/schema.js";
 
@@ -30,34 +30,56 @@ function toDate(s: string): Date {
 export const goalsRouter = router({
   list: protectedProcedure
     .input(z.object({
+      today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       page: z.number().int().min(0).default(0),
       pageSize: z.number().int().min(1).max(100).default(10),
       search: z.string().max(255).optional(),
-      filter: z.enum(["all", "streak", "count"]).default("all"),
-      sort: z.enum(["date_asc", "title_asc", "value_desc"]).default("date_asc"),
+      status: z.enum(["all", "active", "upcoming", "past"]).default("all"),
+      type: z.enum(["all", "streak", "count"]).default("all"),
+      sortBy: z.enum(["date", "title", "value"]).default("date"),
+      sortDir: z.enum(["asc", "desc"]).default("asc"),
     }).optional())
     .query(async ({ ctx, input }) => {
       const page = input?.page ?? 0;
       const pageSize = input?.pageSize ?? 10;
       const search = input?.search;
-      const filter = input?.filter ?? "all";
-      const sort = input?.sort ?? "date_asc";
+      const status = input?.status ?? "all";
+      const type = input?.type ?? "all";
+      const sortBy = input?.sortBy ?? "date";
+      const sortDir = input?.sortDir ?? "asc";
+      const today = input?.today ?? new Date().toISOString().slice(0, 10);
+
+      const statusCondition = (() => {
+        if (status === "active") return and(
+          isNull(goals.achievedAt),
+          gte(goals.targetDate, today),
+          or(eq(goals.targetType, "streak"), and(isNotNull(goals.periodStart), sql`${goals.periodStart} <= ${today}`)),
+        );
+        if (status === "upcoming") return and(
+          isNull(goals.achievedAt),
+          eq(goals.targetType, "count"),
+          sql`${goals.periodStart} > ${today}`,
+        );
+        if (status === "past") return or(
+          isNotNull(goals.achievedAt),
+          lt(goals.targetDate, today),
+        );
+        return undefined;
+      })();
 
       const conditions = and(
         eq(habits.userId, ctx.userId),
         search
-          ? or(
-              like(goals.title, `%${search}%`),
-              like(habits.name, `%${search}%`),
-            )
+          ? or(like(goals.title, `%${search}%`), like(habits.name, `%${search}%`))
           : undefined,
-        filter !== "all" ? eq(goals.targetType, filter as "streak" | "count") : undefined,
+        type !== "all" ? eq(goals.targetType, type as "streak" | "count") : undefined,
+        statusCondition,
       );
 
       const orderByClause =
-        sort === "title_asc" ? asc(goals.title) :
-        sort === "value_desc" ? desc(goals.targetValue) :
-        asc(goals.targetDate);
+        sortBy === "title" ? (sortDir === "asc" ? asc(goals.title) : desc(goals.title)) :
+        sortBy === "value" ? (sortDir === "asc" ? asc(goals.targetValue) : desc(goals.targetValue)) :
+        (sortDir === "asc" ? asc(goals.targetDate) : desc(goals.targetDate));
 
       const [{ total }] = await ctx.db
         .select({ total: sql<number>`count(*)` })

@@ -65,4 +65,11 @@ maybe("router integration", () => {
     expect(asc.items).toBeDefined();
     expect(desc.items).toBeDefined();
   });
+
+  it("goals.list filters by status=active", async () => {
+    const { caller: c } = caller(cookie);
+    const result = await c.goals.list({ status: "active", today: "2026-01-01" });
+    expect(result.items).toBeDefined();
+    expect(result.total).toBeGreaterThanOrEqual(0);
+  });
 });
