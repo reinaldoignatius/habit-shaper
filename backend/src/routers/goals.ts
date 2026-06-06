@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, eq, like, or, isNull, isNotNull, gte, lt, asc, desc, sql } from "drizzle-orm";
+import { and, eq, like, or, isNull, isNotNull, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
-import { habits, goals } from "../db/schema.js";
+import { habits, goals, habitLogs } from "../db/schema.js";
+import { resolveGoalProgress } from "../lib/goalCompute.js";
 import type { Context } from "../trpc/trpc.js";
 
 const goalInput = z.object({
@@ -39,6 +40,7 @@ export const goalsRouter = router({
       type: z.enum(["all", "streak", "count"]).default("all"),
       sortBy: z.enum(["date", "title", "value"]).default("date"),
       sortDir: z.enum(["asc", "desc"]).default("asc"),
+      habitId: z.number().optional(),
     }).optional())
     .query(async ({ ctx, input }) => {
       const page = input?.page ?? 0;
@@ -75,6 +77,7 @@ export const goalsRouter = router({
           : undefined,
         type !== "all" ? eq(goals.targetType, type as "streak" | "count") : undefined,
         statusCondition,
+        input?.habitId ? eq(goals.habitId, input.habitId) : undefined,
       );
 
       const orderByClause =
@@ -100,6 +103,8 @@ export const goalsRouter = router({
           achievedAt: goals.achievedAt,
           createdAt: goals.createdAt,
           updatedAt: goals.updatedAt,
+          habitType: habits.type,
+          habitCreatedAt: habits.createdAt,
         })
         .from(goals)
         .innerJoin(habits, eq(goals.habitId, habits.id))
@@ -108,7 +113,41 @@ export const goalsRouter = router({
         .limit(pageSize)
         .offset(page * pageSize);
 
-      return { items, total: Number(total) };
+      const itemsWithProgress = await Promise.all(items.map(async (g) => {
+        let logDates: string[];
+        if (g.targetType === "streak" && g.habitType === "break") {
+          const [row] = await ctx.db
+            .select({ d: sql<string | null>`MAX(${habitLogs.loggedDate})` })
+            .from(habitLogs)
+            .where(eq(habitLogs.habitId, g.habitId));
+          const val = row?.d;
+          const lastRelapse = val
+            ? (typeof val === "string" ? val.slice(0, 10) : new Date(val as unknown as Date).toISOString().slice(0, 10))
+            : null;
+          logDates = lastRelapse ? [lastRelapse] : [];
+        } else {
+          const ps = g.periodStart ? new Date(g.periodStart).toISOString().slice(0, 10) : null;
+          const td = new Date(g.targetDate).toISOString().slice(0, 10);
+          const createdAt = new Date(g.habitCreatedAt).toISOString().slice(0, 10);
+          const from = (g.targetType === "streak" && g.habitType === "break" ? (ps ?? createdAt) : ps) ?? "0000-01-01";
+          const rows = await ctx.db
+            .select({ d: habitLogs.loggedDate })
+            .from(habitLogs)
+            .where(and(
+              eq(habitLogs.habitId, g.habitId),
+              sql`${habitLogs.loggedDate} >= ${from}`,
+              sql`${habitLogs.loggedDate} <= ${td}`,
+            ));
+          logDates = rows.map((r) =>
+            typeof r.d === "string" ? r.d : new Date(r.d as Date).toISOString().slice(0, 10),
+          );
+        }
+
+        const finalProgress = resolveGoalProgress(g, g.habitType, g.habitCreatedAt, logDates, today);
+        return { ...g, progress: finalProgress };
+      }));
+
+      return { items: itemsWithProgress, total: Number(total) };
     }),
 
   listByHabit: protectedProcedure.input(z.object({ habitId: z.number() })).query(async ({ ctx, input }) => {
