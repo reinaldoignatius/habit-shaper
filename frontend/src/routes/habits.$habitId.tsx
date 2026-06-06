@@ -47,7 +47,6 @@ function useHabitDetail(id: number) {
 
   const activeGoals = h
     ? h.goals.filter((g: HabitGoal) => {
-        if (g.progress.status === "failed") return false;
         const td = asDate(g.targetDate);
         if (td < today) return false;
         if (g.targetType === "count" && g.periodStart && asDate(g.periodStart) > today) return false;

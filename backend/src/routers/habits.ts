@@ -53,24 +53,15 @@ export const habitsRouter = router({
       const habitGoals = await ctx.db.select().from(goals).where(eq(goals.habitId, habit.id));
 
       const goalsWithProgress = await Promise.all(habitGoals.map(async (g: Goal) => {
-        // Short-circuit: already locked as achieved (prevents streak regressions)
-        if (g.achievedAt) {
-          return { ...g, progress: { current: g.targetValue, target: g.targetValue, achieved: true, status: "achieved" as const, neverRelapsed: false } };
-        }
+        const finalProgress = resolveGoalProgress(g, habit.type, habit.createdAt, logs, t);
 
-        const progress = resolveGoalProgress(g, habit.type, habit.createdAt, logs, t);
-
-        // Lazily lock achievedAt — fires at most once per goal
-        if (progress.achieved && !g.achievedAt) {
+        if (finalProgress.achieved && !g.achievedAt) {
           await ctx.db.update(goals).set({ achievedAt: new Date() }).where(eq(goals.id, g.id));
-        }
-        // Bidirectional sync: clear achievedAt if goal regressed (shouldn't happen with short-circuit above,
-        // but guards against manual DB edits)
-        if (!progress.achieved && g.achievedAt) {
+        } else if (!finalProgress.achieved && g.achievedAt) {
           await ctx.db.update(goals).set({ achievedAt: null }).where(eq(goals.id, g.id));
         }
 
-        return { ...g, progress };
+        return { ...g, progress: finalProgress };
       }));
 
       return {
