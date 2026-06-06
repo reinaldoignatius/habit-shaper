@@ -102,7 +102,7 @@ export const habitsRouter = router({
     .input(z.object({
       today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       page: z.number().int().min(0).default(0),
-      pageSize: z.number().int().min(1).max(100).default(10),
+      pageSize: z.number().int().min(1).max(500).default(10),
       search: z.string().max(255).optional(),
       filter: z.enum(["all", "build", "break"]).default("all"),
       sortBy: z.enum(["date", "name"]).default("date"),
