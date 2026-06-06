@@ -4,17 +4,20 @@ import { and, eq, isNull, like, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, habitLogs, goals } from "../db/schema.js";
 import { buildStreak, cleanStreak, weeklyRate, monthlyRate, goalProgress } from "../lib/stats.js";
+import type { Context } from "../trpc/trpc.js";
+import type { DB } from "../db/client.js";
+import type { Habit } from "../db/schema.js";
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function loadLogDates(db: any, habitId: number): Promise<string[]> {
+async function loadLogDates(db: DB, habitId: number): Promise<string[]> {
   const rows = await db.select({ d: habitLogs.loggedDate }).from(habitLogs).where(eq(habitLogs.habitId, habitId));
-  return rows.map((r: any) => typeof r.d === "string" ? r.d : new Date(r.d).toISOString().slice(0, 10));
+  return rows.map((r) => typeof r.d === "string" ? r.d : new Date(r.d as Date).toISOString().slice(0, 10));
 }
 
-async function requireOwnHabit(ctx: any, habitId: number) {
+async function requireOwnHabit(ctx: Context & { userId: number }, habitId: number) {
   const [habit] = await ctx.db.select().from(habits).where(and(eq(habits.id, habitId), eq(habits.userId, ctx.userId)));
   if (!habit) throw new TRPCError({ code: "NOT_FOUND" });
   return habit;
@@ -32,7 +35,7 @@ export const habitsRouter = router({
       const rows = await ctx.db.select().from(habits).where(
         and(eq(habits.userId, ctx.userId), isNull(habits.archivedAt), isNull(habits.untrackedAt))
       );
-      return Promise.all(rows.map(async (h: any) => {
+      return Promise.all(rows.map(async (h: Habit) => {
         const logs = await loadLogDates(ctx.db, h.id);
         const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
         return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
@@ -148,7 +151,7 @@ export const habitsRouter = router({
         .offset(input.page * input.pageSize);
 
       const t = input.today;
-      const items = await Promise.all(rows.map(async (h: any) => {
+      const items = await Promise.all(rows.map(async (h: Habit) => {
         const logs = await loadLogDates(ctx.db, h.id);
         const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
         return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };

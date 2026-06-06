@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { and, eq, like, or, isNull, isNotNull, gte, lt, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, goals } from "../db/schema.js";
+import type { Context } from "../trpc/trpc.js";
 
 const goalInput = z.object({
   habitId: z.number(),
@@ -13,12 +14,12 @@ const goalInput = z.object({
   periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
 
-async function requireOwnHabit(ctx: any, habitId: number) {
+async function requireOwnHabit(ctx: Context & { userId: number }, habitId: number) {
   const [habit] = await ctx.db.select({ id: habits.id }).from(habits).where(and(eq(habits.id, habitId), eq(habits.userId, ctx.userId)));
   if (!habit) throw new TRPCError({ code: "NOT_FOUND" });
 }
 
-async function requireOwnGoal(ctx: any, goalId: number) {
+async function requireOwnGoal(ctx: Context & { userId: number }, goalId: number) {
   const [row] = await ctx.db.select({ goalId: goals.id, userId: habits.userId }).from(goals).innerJoin(habits, eq(goals.habitId, habits.id)).where(eq(goals.id, goalId));
   if (!row || row.userId !== ctx.userId) throw new TRPCError({ code: "NOT_FOUND" });
 }
