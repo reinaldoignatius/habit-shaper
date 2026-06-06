@@ -17,20 +17,10 @@ export function buildStreak(logDates: string[], today: string): number {
   return streak;
 }
 
-/** Count consecutive relapse-free days ending today, bounded by createdAt (inclusive). */
-export function cleanStreak(
-  relapseDates: string[],
-  today: string,
-  createdAt: string,
-): number {
-  const set = new Set(relapseDates);
-  let streak = 0;
-  let cursor = today;
-  while (cursor >= createdAt && !set.has(cursor)) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
+/** Count consecutive relapse-free days ending today. Returns null when no relapses have ever been logged. */
+export function cleanStreak(lastRelapseDate: string | null, today: string): number | null {
+  if (lastRelapseDate === null) return null;
+  return daysAvailable(addDays(lastRelapseDate, 1), today);
 }
 
 export interface RateResult {
@@ -105,10 +95,13 @@ export function goalProgress(
   today: string,
 ): GoalProgressResult {
   if (goal.targetType === "streak") {
-    const current =
-      habitType === "build"
-        ? buildStreak(logDates, today)
-        : cleanStreak(logDates, today, goal.periodStart ?? today);
+    let current: number;
+    if (habitType === "build") {
+      current = buildStreak(logDates, today);
+    } else {
+      const lastRelapse = logDates.length > 0 ? logDates.slice().sort().at(-1)! : null;
+      current = cleanStreak(lastRelapse, today) ?? daysAvailable(goal.periodStart ?? today, today);
+    }
     if (current >= goal.targetValue)
       return { current, target: goal.targetValue, achieved: true, status: "achieved" };
     if (daysAvailable(today, goal.targetDate) < goal.targetValue - current)

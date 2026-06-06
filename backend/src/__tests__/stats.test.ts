@@ -25,21 +25,22 @@ describe("buildStreak", () => {
 });
 
 describe("cleanStreak", () => {
-  const createdAt = "2026-06-01";
-
-  it("counts consecutive days with NO relapse ending today", () => {
-    const relapses = ["2026-06-02"];
-    // clean on 03,04,05 => 3
-    expect(cleanStreak(relapses, today, createdAt)).toBe(3);
+  it("returns null when no relapses have been logged", () => {
+    expect(cleanStreak(null, today)).toBeNull();
   });
 
-  it("is 0 when today is a relapse", () => {
-    expect(cleanStreak(["2026-06-05"], today, createdAt)).toBe(0);
+  it("is 0 when relapsed today", () => {
+    expect(cleanStreak(today, today)).toBe(0);
   });
 
-  it("is bounded by the creation date", () => {
-    // no relapses ever; clean since creation 06-01..06-05 inclusive = 5
-    expect(cleanStreak([], today, createdAt)).toBe(5);
+  it("counts days since last relapse", () => {
+    // relapsed Jun 2 → clean Jun 3, 4, 5 = 3 days
+    expect(cleanStreak("2026-06-02", today)).toBe(3);
+  });
+
+  it("counts correctly when last relapse was far back", () => {
+    // relapsed May 15 → clean May 16..Jun 5 = 21 days
+    expect(cleanStreak("2026-05-15", "2026-06-05")).toBe(21);
   });
 });
 
