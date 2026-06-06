@@ -23,6 +23,7 @@ function NewHabit() {
   const form = useForm<FormValues>({ resolver: zodResolver(schema) });
   const create = trpc.habits.create.useMutation({
     onSuccess: () => {
+      utils.habits.listTracked.invalidate();
       utils.habits.list.invalidate();
       navigate({ to: "/habits" });
     },
