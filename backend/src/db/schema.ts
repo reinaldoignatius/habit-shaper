@@ -6,6 +6,7 @@ import {
   date,
   timestamp,
   unique,
+  index,
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
@@ -16,18 +17,24 @@ export const users = mysqlTable("users", {
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
 });
 
-export const habits = mysqlTable("habits", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  name: varchar("name", { length: 255 }).notNull(),
-  type: mysqlEnum("type", ["build", "break"]).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
-  archivedAt: timestamp("archived_at"),
-  untrackedAt: timestamp("untracked_at"),
-});
+export const habits = mysqlTable(
+  "habits",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    type: mysqlEnum("type", ["build", "break"]).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
+    archivedAt: timestamp("archived_at"),
+    untrackedAt: timestamp("untracked_at"),
+  },
+  (t) => ({
+    idxUserId: index("idx_habits_user_id").on(t.userId),
+  }),
+);
 
 export const habitLogs = mysqlTable(
   "habit_logs",
