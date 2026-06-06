@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { trpc } from "@/lib/trpc";
+import { newGoalSchema, type NewGoalFormValues } from "@/lib/goalSchema";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { HabitCombobox } from "@/components/HabitCombobox";
 import { Button } from "@/components/ui/button";
@@ -18,26 +18,6 @@ export const Route = createFileRoute("/goals/new")({
   component: () => <ProtectedRoute><NewGoal /></ProtectedRoute>,
 });
 
-const schema = z.union([
-  z.object({
-    title: z.string().min(1, "Title is required").max(255),
-    targetType: z.literal("streak"),
-    targetValue: z.coerce.number().int().positive("Must be a positive integer"),
-    targetDate: z.string().min(1, "Target date is required"),
-    periodStart: z.string().optional(),
-  }),
-  z.object({
-    title: z.string().min(1, "Title is required").max(255),
-    targetType: z.literal("count"),
-    targetValue: z.coerce.number().int().positive("Must be a positive integer"),
-    targetDate: z.string().min(1, "Target date is required"),
-    periodStart: z.string().min(1, "Period start is required for count goals"),
-  }).refine(
-    (data) => data.periodStart <= data.targetDate,
-    { message: "Period start must be on or before target date", path: ["periodStart"] },
-  ),
-]);
-type FormValues = z.infer<typeof schema>;
 
 // ─── Logic ───────────────────────────────────────────────────────────────────
 
@@ -48,8 +28,8 @@ function useNewGoalForm() {
   const [habitId, setHabitId] = useState<number | undefined>(search.habitId);
   const habits = trpc.habits.listTracked.useQuery({});
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<NewGoalFormValues>({
+    resolver: zodResolver(newGoalSchema),
     defaultValues: { targetType: "streak", targetValue: 10 },
   });
   const targetType = form.watch("targetType");
@@ -68,7 +48,7 @@ function useNewGoalForm() {
     },
   });
 
-  function onSubmit(data: FormValues) {
+  function onSubmit(data: NewGoalFormValues) {
     if (!habitId) return;
     create.mutate({
       habitId,

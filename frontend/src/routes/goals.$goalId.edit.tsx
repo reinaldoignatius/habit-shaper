@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { asDate } from "@/lib/utils";
+import { editGoalSchema, type EditGoalFormValues } from "@/lib/goalSchema";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,16 +19,6 @@ export const Route = createFileRoute("/goals/$goalId/edit")({ component: () => (
   <ProtectedRoute><EditGoal /></ProtectedRoute>
 ) });
 
-const schema = z.object({
-  title: z.string().min(1, "Title is required").max(255),
-  targetValue: z.coerce.number().int().positive("Must be a positive integer"),
-  targetDate: z.string().min(1, "Target date is required"),
-  periodStart: z.string().optional(),
-}).refine(
-  (data) => !data.periodStart || data.periodStart <= data.targetDate,
-  { message: "Period start must be on or before target date", path: ["periodStart"] },
-);
-type FormValues = z.infer<typeof schema>;
 
 function EditGoal() {
   const { goalId } = useParams({ from: "/goals/$goalId/edit" });
@@ -37,7 +27,7 @@ function EditGoal() {
   const utils = trpc.useUtils();
   const goalQuery = trpc.goals.getById.useQuery({ id });
   const goal = goalQuery.data;
-  const form = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const form = useForm<EditGoalFormValues>({ resolver: zodResolver(editGoalSchema) });
 
   useEffect(() => {
     if (goal)
