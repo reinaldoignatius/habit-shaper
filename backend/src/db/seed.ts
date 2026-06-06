@@ -18,63 +18,134 @@ export async function seed() {
   const userId = userRes.insertId;
 
   const today = new Date().toISOString().slice(0, 10);
+  const d = (offset: number) => new Date(addDays(today, offset) + "T00:00:00Z");
 
-  // --- Build habits ---
-  const buildDefs = [
-    { name: "Meditate", missed: [5, 12] },
-    { name: "Exercise", missed: [3, 8, 9] },
-    { name: "Read", missed: [1] },
-  ];
-  for (const def of buildDefs) {
-    const [hr] = await db.insert(habits).values({ userId, name: def.name, type: "build" });
+  // ─── Build habits ─────────────────────────────────────────────────────────
+
+  // Meditate — 26-day unbroken streak
+  // Goals: count goal already achieved (26 ≥ 20), streak goal on_track
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Meditate", type: "build" });
     const habitId = hr.insertId;
-    for (let i = 0; i < 30; i++) {
-      if (def.missed.includes(i)) continue;
-      await db.insert(habitLogs).values({ habitId, loggedDate: new Date(addDays(today, -i) + "T00:00:00Z") });
+    for (let i = 0; i <= 25; i++) {
+      await db.insert(habitLogs).values({ habitId, loggedDate: d(-i) });
     }
     await db.insert(goals).values({
       habitId,
-      title: `${def.name} 14-day streak`,
-      targetType: "streak",
-      targetValue: 14,
-      targetDate: new Date(addDays(today, 30) + "T00:00:00Z"),
+      title: "Log 20 sessions this month",
+      targetType: "count",
+      targetValue: 20,
+      periodStart: d(-29),
+      targetDate: d(1),
+      achievedAt: new Date(),
     });
     await db.insert(goals).values({
       habitId,
-      title: `${def.name} 20 times this month`,
-      targetType: "count",
-      targetValue: 20,
-      periodStart: new Date(addDays(today, -29) + "T00:00:00Z"),
-      targetDate: new Date(addDays(today, 1) + "T00:00:00Z"),
+      title: "30-day meditation streak",
+      targetType: "streak",
+      targetValue: 30,
+      targetDate: d(30),
     });
   }
 
-  // --- Break habits (logs = relapses) ---
-  const breakDefs = [
-    { name: "Doomscrolling", relapses: [4, 11] },
-    { name: "Junk Food", relapses: [7] },
-  ];
-  for (const def of breakDefs) {
-    const [hr] = await db.insert(habits).values({ userId, name: def.name, type: "break" });
+  // Exercise — 5-day streak, older logs before a gap
+  // Goal: 30-day streak with deadline in 3 days → failed (impossible: need 25 more, only 4 days left)
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Exercise", type: "build" });
     const habitId = hr.insertId;
-    for (const r of def.relapses) {
-      await db.insert(habitLogs).values({ habitId, loggedDate: new Date(addDays(today, -r) + "T00:00:00Z") });
+    for (let i = 0; i <= 4; i++) {
+      await db.insert(habitLogs).values({ habitId, loggedDate: d(-i) });
+    }
+    for (let i = 20; i <= 26; i++) {
+      await db.insert(habitLogs).values({ habitId, loggedDate: d(-i) });
     }
     await db.insert(goals).values({
       habitId,
-      title: `${def.name}: stay clean 10 days`,
+      title: "30-day exercise streak",
       targetType: "streak",
-      targetValue: 10,
-      periodStart: new Date(addDays(today, -29) + "T00:00:00Z"),
-      targetDate: new Date(addDays(today, 20) + "T00:00:00Z"),
+      targetValue: 30,
+      targetDate: d(3),
+    });
+  }
+
+  // Read — untracked (shows untrack/retrack feature); count goal on_track
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Read", type: "build", untrackedAt: new Date() });
+    const habitId = hr.insertId;
+    for (const i of [0, 1, 3, 5, 6, 8, 11, 13]) {
+      await db.insert(habitLogs).values({ habitId, loggedDate: d(-i) });
+    }
+    await db.insert(goals).values({
+      habitId,
+      title: "Read 30 times",
+      targetType: "count",
+      targetValue: 30,
+      periodStart: d(-59),
+      targetDate: d(30),
+    });
+  }
+
+  // ─── Break habits ──────────────────────────────────────────────────────────
+
+  // Doomscrolling — no logs ever (shows "No relapses" display)
+  // Goal: 30-day streak on_track with neverRelapsed
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Doomscrolling", type: "break" });
+    const habitId = hr.insertId;
+    await db.insert(goals).values({
+      habitId,
+      title: "Stay off for 30 days",
+      targetType: "streak",
+      targetValue: 30,
+      targetDate: d(45),
+    });
+  }
+
+  // Junk Food — last relapse 15 days ago (15-day clean streak)
+  // Goals: streak on_track (15/21, 10 days left), count on_track (1 relapse of max 2)
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Junk Food", type: "break" });
+    const habitId = hr.insertId;
+    await db.insert(habitLogs).values({ habitId, loggedDate: d(-15) });
+    await db.insert(goals).values({
+      habitId,
+      title: "21 days clean",
+      targetType: "streak",
+      targetValue: 21,
+      targetDate: d(10),
     });
     await db.insert(goals).values({
       habitId,
-      title: `${def.name}: max 3 relapses this month`,
+      title: "Max 2 relapses this month",
+      targetType: "count",
+      targetValue: 2,
+      periodStart: d(-29),
+      targetDate: d(1),
+    });
+  }
+
+  // Alcohol — two relapses (20 and 5 days ago); 5-day clean streak
+  // Goals: count on_track (2 of max 3), past-deadline streak goal failed
+  {
+    const [hr] = await db.insert(habits).values({ userId, name: "Alcohol", type: "break" });
+    const habitId = hr.insertId;
+    await db.insert(habitLogs).values({ habitId, loggedDate: d(-20) });
+    await db.insert(habitLogs).values({ habitId, loggedDate: d(-5) });
+    await db.insert(goals).values({
+      habitId,
+      title: "Max 3 relapses this month",
       targetType: "count",
       targetValue: 3,
-      periodStart: new Date(addDays(today, -29) + "T00:00:00Z"),
-      targetDate: new Date(addDays(today, 1) + "T00:00:00Z"),
+      periodStart: d(-29),
+      targetDate: d(1),
+    });
+    // Past-deadline: at effectiveToday = yesterday, streak since today-4 = 4 days, needed 14 → failed
+    await db.insert(goals).values({
+      habitId,
+      title: "14 days clean",
+      targetType: "streak",
+      targetValue: 14,
+      targetDate: d(-1),
     });
   }
 

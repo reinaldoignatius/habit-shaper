@@ -94,6 +94,8 @@ pnpm dev                                      # backend :3000 + frontend :5173 w
 
 To seed demo data: `pnpm --filter backend db:seed`
 
+To wipe all data and start fresh (drops tables, re-runs migrations, re-seeds): `pnpm db:reset`
+
 ## Full Docker (no local Node needed)
 
 ```bash
