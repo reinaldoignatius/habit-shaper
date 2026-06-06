@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull, like, asc, desc, sql } from "drizzle-orm";
+import { and, eq, isNull, inArray, like, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, habitLogs, goals } from "../db/schema.js";
 import { buildStreak, cleanStreak, weeklyRate, monthlyRate } from "../lib/stats.js";
@@ -16,6 +16,22 @@ function today(): string {
 async function loadLogDates(db: DB, habitId: number): Promise<string[]> {
   const rows = await db.select({ d: habitLogs.loggedDate }).from(habitLogs).where(eq(habitLogs.habitId, habitId));
   return rows.map((r) => typeof r.d === "string" ? r.d : new Date(r.d as Date).toISOString().slice(0, 10));
+}
+
+async function batchLoadLogDates(db: DB, habitIds: number[]): Promise<Map<number, string[]>> {
+  if (habitIds.length === 0) return new Map();
+  const rows = await db
+    .select({ habitId: habitLogs.habitId, d: habitLogs.loggedDate })
+    .from(habitLogs)
+    .where(inArray(habitLogs.habitId, habitIds));
+  const map = new Map<number, string[]>(habitIds.map((id) => [id, []]));
+  for (const row of rows) {
+    const dateStr = typeof row.d === "string"
+      ? row.d
+      : new Date(row.d as Date).toISOString().slice(0, 10);
+    map.get(row.habitId)!.push(dateStr);
+  }
+  return map;
 }
 
 async function requireOwnHabit(ctx: Context & { userId: number }, habitId: number) {
@@ -38,10 +54,11 @@ export const habitsRouter = router({
       const rows = await ctx.db.select().from(habits).where(
         and(eq(habits.userId, ctx.userId), isNull(habits.archivedAt), isNull(habits.untrackedAt))
       );
-      return Promise.all(rows.map(async (h: Habit) => {
-        const logs = await loadLogDates(ctx.db, h.id);
+      const logsByHabit = await batchLoadLogDates(ctx.db, rows.map((h) => h.id));
+      return rows.map((h: Habit) => {
+        const logs = logsByHabit.get(h.id) ?? [];
         return { ...h, streak: computeStreak(h.type, logs, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
-      }));
+      });
     }),
 
   getById: protectedProcedure
@@ -134,10 +151,11 @@ export const habitsRouter = router({
         .offset(input.page * input.pageSize);
 
       const t = input.today;
-      const items = await Promise.all(rows.map(async (h: Habit) => {
-        const logs = await loadLogDates(ctx.db, h.id);
+      const logsByHabit = await batchLoadLogDates(ctx.db, rows.map((h) => h.id));
+      const items = rows.map((h: Habit) => {
+        const logs = logsByHabit.get(h.id) ?? [];
         return { ...h, streak: computeStreak(h.type, logs, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
-      }));
+      });
 
       return { items, total: Number(total) };
     }),
