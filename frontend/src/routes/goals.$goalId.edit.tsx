@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { asDate } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +29,6 @@ const schema = z.object({
   { message: "Period start must be on or before target date", path: ["periodStart"] },
 );
 type FormValues = z.infer<typeof schema>;
-
-function asDate(d: unknown): string {
-  return typeof d === "string" ? d.slice(0, 10) : new Date(d as string).toISOString().slice(0, 10);
-}
 
 function EditGoal() {
   const { goalId } = useParams({ from: "/goals/$goalId/edit" });

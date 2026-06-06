@@ -8,14 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { localToday } from "@/lib/today";
 import { HabitCombobox } from "@/components/HabitCombobox";
+import { asDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/goals/")({ component: () => (
   <ProtectedRoute><GoalsList /></ProtectedRoute>
 ) });
-
-function asDate(d: unknown): string {
-  return typeof d === "string" ? d.slice(0, 10) : new Date(d as string).toISOString().slice(0, 10);
-}
 
 function GoalsList() {
   const [searchInput, setSearchInput] = useState("");

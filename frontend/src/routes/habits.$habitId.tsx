@@ -2,6 +2,7 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { trpc } from "@/lib/trpc";
 import type { RouterOutputs } from "@/lib/trpc";
 import { localToday } from "@/lib/today";
+import { asDate, addDays } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +14,6 @@ export const Route = createFileRoute("/habits/$habitId")({
 });
 
 type HabitGoal = RouterOutputs["habits"]["getById"]["goals"][number];
-
-function asDate(d: unknown): string {
-  return typeof d === "string" ? d.slice(0, 10) : new Date(d as string).toISOString().slice(0, 10);
-}
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
