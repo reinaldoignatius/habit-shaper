@@ -16,7 +16,7 @@ function Dashboard() {
     return (
       <div className="text-center space-y-3 mt-16">
         <p className="text-muted-foreground">No habits tracked on dashboard yet.</p>
-        <Link to={"/habits/new" as any}><Button>Create your first habit</Button></Link>
+        <Link to="/habits/new"><Button>Create your first habit</Button></Link>
       </div>
     );
 

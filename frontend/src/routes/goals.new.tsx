@@ -102,11 +102,17 @@ function useNewGoalForm() {
   });
   const targetType = form.watch("targetType");
 
+  const fromHabitId = search.habitId;
+
   const create = trpc.goals.create.useMutation({
     onSuccess: () => {
       utils.goals.list.invalidate();
       if (habitId) utils.habits.getById.invalidate({ id: habitId });
-      navigate({ to: "/goals" });
+      if (fromHabitId) {
+        navigate({ to: "/habits/$habitId", params: { habitId: String(fromHabitId) } });
+      } else {
+        navigate({ to: "/goals" });
+      }
     },
   });
 
@@ -119,13 +125,13 @@ function useNewGoalForm() {
     });
   }
 
-  return { form, habits, habitId, setHabitId, targetType, create, onSubmit };
+  return { form, habits, habitId, setHabitId, targetType, create, onSubmit, fromHabitId };
 }
 
 // ─── UI ──────────────────────────────────────────────────────────────────────
 
 function NewGoal() {
-  const { form, habits, habitId, setHabitId, targetType, create, onSubmit } = useNewGoalForm();
+  const { form, habits, habitId, setHabitId, targetType, create, onSubmit, fromHabitId } = useNewGoalForm();
 
   return (
     <div className="max-w-md space-y-6">
@@ -134,12 +140,20 @@ function NewGoal() {
         <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
           <FormItem>
             <FormLabel>Habit</FormLabel>
-            <HabitCombobox
-              habits={habits.data ?? []}
-              value={habitId}
-              onChange={setHabitId}
-            />
-            {!habitId && <p className="text-xs text-muted-foreground mt-1">Required</p>}
+            {fromHabitId ? (
+              <p className="text-sm py-2 px-3 rounded-lg border bg-muted text-muted-foreground">
+                {(habits.data ?? []).find((h) => h.id === fromHabitId)?.name ?? "Loading…"}
+              </p>
+            ) : (
+              <>
+                <HabitCombobox
+                  habits={habits.data ?? []}
+                  value={habitId}
+                  onChange={setHabitId}
+                />
+                {!habitId && <p className="text-xs text-muted-foreground mt-1">Required</p>}
+              </>
+            )}
           </FormItem>
 
           <FormField control={form.control} name="title" render={({ field }) => (

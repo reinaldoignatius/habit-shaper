@@ -6,7 +6,7 @@ import { habits, habitLogs, goals } from "../db/schema.js";
 import { buildStreak, cleanStreak, weeklyRate, monthlyRate, goalProgress } from "../lib/stats.js";
 import type { Context } from "../trpc/trpc.js";
 import type { DB } from "../db/client.js";
-import type { Habit } from "../db/schema.js";
+import type { Habit, Goal } from "../db/schema.js";
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ export const habitsRouter = router({
       const createdAt = new Date(habit.createdAt).toISOString().slice(0, 10);
       const habitGoals = await ctx.db.select().from(goals).where(eq(goals.habitId, habit.id));
 
-      const goalsWithProgress = await Promise.all(habitGoals.map(async (g: any) => {
+      const goalsWithProgress = await Promise.all(habitGoals.map(async (g: Goal) => {
         const ps = g.periodStart ? new Date(g.periodStart).toISOString().slice(0, 10) : null;
         const td = new Date(g.targetDate).toISOString().slice(0, 10);
 
@@ -64,8 +64,14 @@ export const habitsRouter = router({
         const finalized = t > td;
         const effectiveToday = finalized ? td : t;
 
+        // Break+streak goals have no periodStart — use habit createdAt as lower bound so
+        // cleanStreak counts from habit creation, not just from today.
+        const effectivePeriodStart = (g.targetType === "streak" && habit.type === "break")
+          ? (ps ?? createdAt)
+          : ps;
+
         const progress = goalProgress(
-          { targetType: g.targetType, targetValue: g.targetValue, periodStart: ps, targetDate: td },
+          { targetType: g.targetType, targetValue: g.targetValue, periodStart: effectivePeriodStart, targetDate: td },
           habit.type, logs, effectiveToday,
         );
 

@@ -49,7 +49,7 @@ maybe("router integration", () => {
     const habit = await c.habits.create({ name: "Read", type: "build" });
     const goal = await c.goals.create({ habitId: habit.id, title: "30-day streak", targetType: "streak", targetValue: 30, targetDate: "2026-12-31" });
     const result = await c.goals.list({});
-    expect(result.items.some((g: any) => g.id === goal.id)).toBe(true);
+    expect(result.items.some((g) => g.id === goal.id)).toBe(true);
   });
 
   it("accepts today param and returns habits list", async () => {
