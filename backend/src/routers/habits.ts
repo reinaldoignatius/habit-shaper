@@ -3,7 +3,8 @@ import { TRPCError } from "@trpc/server";
 import { and, eq, isNull, like, asc, desc, sql } from "drizzle-orm";
 import { router, protectedProcedure } from "../trpc/trpc.js";
 import { habits, habitLogs, goals } from "../db/schema.js";
-import { buildStreak, cleanStreak, weeklyRate, monthlyRate, goalProgress } from "../lib/stats.js";
+import { buildStreak, cleanStreak, weeklyRate, monthlyRate } from "../lib/stats.js";
+import { resolveGoalProgress } from "../lib/goalCompute.js";
 import type { Context } from "../trpc/trpc.js";
 import type { DB } from "../db/client.js";
 import type { Habit, Goal } from "../db/schema.js";
@@ -23,8 +24,10 @@ async function requireOwnHabit(ctx: Context & { userId: number }, habitId: numbe
   return habit;
 }
 
-function computeStreak(type: "build" | "break", logs: string[], createdAt: string, t: string) {
-  return type === "build" ? buildStreak(logs, t) : cleanStreak(logs, t, createdAt);
+function computeStreak(type: "build" | "break", logs: string[], t: string): number | null {
+  if (type === "build") return buildStreak(logs, t);
+  const lastRelapse = logs.length > 0 ? logs.slice().sort().at(-1)! : null;
+  return cleanStreak(lastRelapse, t);
 }
 
 export const habitsRouter = router({
@@ -37,8 +40,7 @@ export const habitsRouter = router({
       );
       return Promise.all(rows.map(async (h: Habit) => {
         const logs = await loadLogDates(ctx.db, h.id);
-        const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
-        return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
+        return { ...h, streak: computeStreak(h.type, logs, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
       }));
     }),
 
@@ -48,49 +50,33 @@ export const habitsRouter = router({
       const habit = await requireOwnHabit(ctx, input.id);
       const logs = await loadLogDates(ctx.db, habit.id);
       const t = input.today ?? today();
-      const createdAt = new Date(habit.createdAt).toISOString().slice(0, 10);
       const habitGoals = await ctx.db.select().from(goals).where(eq(goals.habitId, habit.id));
 
       const goalsWithProgress = await Promise.all(habitGoals.map(async (g: Goal) => {
-        const ps = g.periodStart ? new Date(g.periodStart).toISOString().slice(0, 10) : null;
-        const td = new Date(g.targetDate).toISOString().slice(0, 10);
-
         // Short-circuit: already locked as achieved (prevents streak regressions)
         if (g.achievedAt) {
-          return { ...g, progress: { current: g.targetValue, target: g.targetValue, achieved: true, status: "achieved" as const } };
+          return { ...g, progress: { current: g.targetValue, target: g.targetValue, achieved: true, status: "achieved" as const, neverRelapsed: false } };
         }
 
-        // For past goals, snapshot at their deadline rather than computing against today
-        const finalized = t > td;
-        const effectiveToday = finalized ? td : t;
-
-        // Break+streak goals have no periodStart — use habit createdAt as lower bound so
-        // cleanStreak counts from habit creation, not just from today.
-        const effectivePeriodStart = (g.targetType === "streak" && habit.type === "break")
-          ? (ps ?? createdAt)
-          : ps;
-
-        const progress = goalProgress(
-          { targetType: g.targetType, targetValue: g.targetValue, periodStart: effectivePeriodStart, targetDate: td },
-          habit.type, logs, effectiveToday,
-        );
-
-        // Streak edge case: streak = target-1 exactly at targetDate gives on_track; override to failed
-        const finalStatus = finalized && progress.status === "on_track" ? "failed" : progress.status;
-        const finalProgress = { ...progress, status: finalStatus, achieved: finalStatus === "achieved" };
+        const progress = resolveGoalProgress(g, habit.type, habit.createdAt, logs, t);
 
         // Lazily lock achievedAt — fires at most once per goal
-        if (finalProgress.achieved) {
+        if (progress.achieved && !g.achievedAt) {
           await ctx.db.update(goals).set({ achievedAt: new Date() }).where(eq(goals.id, g.id));
         }
+        // Bidirectional sync: clear achievedAt if goal regressed (shouldn't happen with short-circuit above,
+        // but guards against manual DB edits)
+        if (!progress.achieved && g.achievedAt) {
+          await ctx.db.update(goals).set({ achievedAt: null }).where(eq(goals.id, g.id));
+        }
 
-        return { ...g, progress: finalProgress };
+        return { ...g, progress };
       }));
 
       return {
         ...habit,
         logDates: logs,
-        streak: computeStreak(habit.type, logs, createdAt, t),
+        streak: computeStreak(habit.type, logs, t),
         weekly: weeklyRate(logs, t),
         monthly: monthlyRate(logs, t),
         goals: goalsWithProgress,
@@ -159,8 +145,7 @@ export const habitsRouter = router({
       const t = input.today;
       const items = await Promise.all(rows.map(async (h: Habit) => {
         const logs = await loadLogDates(ctx.db, h.id);
-        const createdAt = new Date(h.createdAt).toISOString().slice(0, 10);
-        return { ...h, streak: computeStreak(h.type, logs, createdAt, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
+        return { ...h, streak: computeStreak(h.type, logs, t), weekly: weeklyRate(logs, t), monthly: monthlyRate(logs, t), loggedToday: logs.includes(t) };
       }));
 
       return { items, total: Number(total) };
