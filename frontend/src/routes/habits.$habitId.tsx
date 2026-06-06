@@ -94,7 +94,11 @@ function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label={streakLabel} value={h.streak} />
+        <Stat
+          label={streakLabel}
+          value={h.type === "break" && h.streak === null ? "—" : (h.streak ?? 0)}
+          sub={h.type === "break" && h.streak === null ? "never relapsed" : undefined}
+        />
         <Stat label="This week" value={weekDisplay} sub={weekSub} />
         <Stat label="This month" value={monthDisplay} sub={monthSub} />
       </div>
@@ -127,6 +131,7 @@ function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]>
               achieved={g.progress.achieved}
               targetDate={asDate(g.targetDate)}
               periodStart={g.periodStart ? asDate(g.periodStart) : undefined}
+              neverRelapsed={g.progress.neverRelapsed}
             />
           ))}
         </CardContent>

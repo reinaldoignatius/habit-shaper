@@ -10,16 +10,19 @@ interface Props {
   achieved: boolean;
   targetDate: string;
   periodStart?: string;
+  neverRelapsed?: boolean;
 }
 
-export function GoalProgress({ title, current, target, status, targetDate, periodStart }: Props) {
+export function GoalProgress({ title, current, target, status, targetDate, periodStart, neverRelapsed }: Props) {
   const pct = Math.min(100, Math.round((current / target) * 100));
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-sm">
         <span>{title}</span>
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">{current}/{target}</span>
+          <span className="text-muted-foreground">
+            {neverRelapsed ? "No relapses" : `${current}/${target}`}
+          </span>
           {status === "achieved" && <Badge variant="default" className="bg-green-600">Done ✓</Badge>}
           {status === "failed" && <Badge variant="destructive">Failed ✗</Badge>}
         </div>

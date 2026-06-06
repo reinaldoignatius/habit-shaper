@@ -9,7 +9,7 @@ interface Props {
     id: number;
     name: string;
     type: "build" | "break";
-    streak: number;
+    streak: number | null;
     weekly: { completed: number; total: number; missed: number };
     monthly: { completed: number; total: number; missed: number };
   };
@@ -50,7 +50,10 @@ export function HabitCard({ habit, today, loggedToday }: Props) {
             <Badge variant={habit.type === "build" ? "default" : "destructive"}>{habit.type}</Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            {habit.streak} {streakLabel} · {habit.weekly.completed}/7 this week · {habit.monthly.completed}/{habit.monthly.total} this month
+            {habit.type === "break" && habit.streak === null
+              ? "No relapses"
+              : `${habit.streak} ${streakLabel}`
+            } · {habit.weekly.completed}/7 this week · {habit.monthly.completed}/{habit.monthly.total} this month
           </p>
         </div>
         <div className="flex items-center gap-2">
