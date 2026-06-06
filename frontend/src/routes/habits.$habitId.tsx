@@ -42,8 +42,14 @@ function useHabitDetail(id: number) {
 
   const h = habitQuery.data;
 
+  const sevenDaysAgo = addDays(today, -7);
+
   const activeGoals = h
     ? h.goals.filter((g: HabitGoal) => {
+        if (g.achievedAt) {
+          // keep recently achieved goals for a 7-day buffer, then drop
+          return asDate(g.targetDate) >= sevenDaysAgo;
+        }
         const td = asDate(g.targetDate);
         if (td < today) return false;
         if (g.targetType === "count" && g.periodStart && asDate(g.periodStart) > today) return false;
