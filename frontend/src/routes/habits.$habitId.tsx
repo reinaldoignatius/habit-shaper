@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { trpc } from "@/lib/trpc";
 import { localToday } from "@/lib/today";
@@ -32,7 +31,6 @@ function useHabitDetail(id: number) {
   const today = localToday();
   const utils = trpc.useUtils();
   const habitQuery = trpc.habits.getById.useQuery({ id, today });
-  const [showAll, setShowAll] = useState(false);
 
   const retrack = trpc.habits.retrack.useMutation({
     onSuccess: () => {
@@ -44,7 +42,6 @@ function useHabitDetail(id: number) {
 
   const h = habitQuery.data;
 
-  // Active: period is current, not already resolved
   const activeGoals = h
     ? h.goals.filter((g: any) => {
         if (g.achievedAt || g.progress.status === "failed") return false;
@@ -55,28 +52,7 @@ function useHabitDetail(id: number) {
       })
     : [];
 
-  // Past/inactive: everything that doesn't qualify as active
-  const pastGoals = h
-    ? h.goals.filter((g: any) => {
-        if (g.achievedAt || g.progress.status === "failed") return true;
-        const td = asDate(g.targetDate);
-        if (td < today) return true;
-        if (g.targetType === "count" && g.periodStart && asDate(g.periodStart) > today) return true;
-        return false;
-      })
-    : [];
-
-  return {
-    isLoading: habitQuery.isLoading,
-    h,
-    today,
-    showAll,
-    toggleShowAll: () => setShowAll((v) => !v),
-    activeGoals,
-    pastGoals,
-    visibleGoals: showAll ? (h?.goals ?? []) : activeGoals,
-    retrack,
-  };
+  return { isLoading: habitQuery.isLoading, h, today, activeGoals, retrack };
 }
 
 // ─── UI ───────────────────────────────────────────────────────────────────────
@@ -84,7 +60,7 @@ function useHabitDetail(id: number) {
 type DetailState = ReturnType<typeof useHabitDetail>;
 
 function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]> }) {
-  const { h, showAll, toggleShowAll, activeGoals, pastGoals, visibleGoals, retrack } = props;
+  const { h, activeGoals, retrack } = props;
   const { habitId } = useParams({ from: "/habits/$habitId" });
 
   const streakLabel = h.type === "build" ? "day streak" : "days clean";
@@ -131,26 +107,15 @@ function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]>
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle>Goals</CardTitle>
-          <div className="flex items-center gap-2">
-            {pastGoals.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={toggleShowAll}>
-                {showAll ? "Hide past" : `Show all (${pastGoals.length})`}
-              </Button>
-            )}
-            <Link to="/goals/new" search={{ habitId: h.id }}>
-              <Button size="sm" variant="outline">Add goal</Button>
-            </Link>
-          </div>
+          <Link to="/goals/new" search={{ habitId: h.id }}>
+            <Button size="sm" variant="outline">Add goal</Button>
+          </Link>
         </CardHeader>
         <CardContent className="space-y-4">
-          {visibleGoals.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {activeGoals.length === 0 && pastGoals.length > 0
-                ? "No active goals."
-                : "No goals yet."}
-            </p>
+          {activeGoals.length === 0 && (
+            <p className="text-sm text-muted-foreground">No active goals.</p>
           )}
-          {visibleGoals.map((g: any) => (
+          {activeGoals.map((g: any) => (
             <GoalProgress
               key={g.id}
               title={g.title}
