@@ -8,6 +8,11 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/habits/$habitId_/edit")({ component: () => (
   <ProtectedRoute><EditHabit /></ProtectedRoute>
@@ -59,7 +64,23 @@ function EditHabit() {
           {update.error && <p className="text-sm text-red-600">{update.error.message}</p>}
           <div className="flex gap-2">
             <Button type="submit" disabled={update.isPending}>Save</Button>
-            <Button type="button" variant="destructive" onClick={() => archive.mutate({ id })}>Archive</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="destructive">Archive</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Archive habit?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This habit will be removed from your dashboard. Your history is preserved.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => archive.mutate({ id })}>Archive</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </form>
       </Form>
