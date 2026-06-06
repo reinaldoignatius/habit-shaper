@@ -42,9 +42,10 @@ Migrations and demo seed data run automatically on first boot.
 
 ## Features
 - **Build habits** — mark complete per day, track consecutive-day streaks and weekly/monthly completion rates.
-- **Break habits** — log relapses; track clean streaks that reset on relapse.
-- **Calendar** — toggle any past day (not the future) to backfill history.
-- **Goals** — structured `streak` or `count` targets with a deadline; progress auto-computed.
+- **Break habits** — log relapses; track clean streaks (days since last relapse). Shows "No relapses" when the habit has never been relapsed.
+- **Calendar** — toggle any past day (not the future) to backfill or correct history.
+- **Goals** — structured `streak` or `count` targets with a deadline; progress auto-computed live. Failed-but-future goals remain visible with a "Failed ✗" badge.
+- **Goals list** — filter by status, type, and habit; shows live progress, achieved date, or "No relapses" per goal.
 - **Auth** — email/password, JWT stored in an httpOnly cookie with a sliding session.
 
 ## Local development (recommended)

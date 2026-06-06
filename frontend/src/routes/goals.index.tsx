@@ -99,12 +99,14 @@ function GoalsList() {
         </div>
         <div className="flex items-center gap-1">
           <span className="text-sm text-muted-foreground">Habit</span>
-          <HabitCombobox
-            habits={allHabits.data?.items ?? []}
-            value={habitId}
-            onChange={(id) => { setHabitId(id); setPage(0); }}
-            clearable
-          />
+          <div className="w-40">
+            <HabitCombobox
+              habits={allHabits.data?.items ?? []}
+              value={habitId}
+              onChange={(id) => { setHabitId(id); setPage(0); }}
+              clearable
+            />
+          </div>
         </div>
         <div className="flex items-center gap-1">
           <span className="text-sm text-muted-foreground">Sort</span>
