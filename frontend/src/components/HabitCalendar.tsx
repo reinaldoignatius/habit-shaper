@@ -40,8 +40,8 @@ function buildGrid(year: number, month: number): { cells: (string | null)[]; mon
 function useHabitCalendar(habitId: number, logDates: string[]) {
   const utils = trpc.useUtils();
   const [month, setMonth] = useState(() => {
-    const n = new Date();
-    return { year: n.getUTCFullYear(), month: n.getUTCMonth() };
+    const parts = localToday().split("-").map(Number); // [YYYY, MM, DD]
+    return { year: parts[0], month: parts[1] - 1 };   // month is 0-indexed
   });
 
   const toggle = trpc.habitLogs.toggle.useMutation({
