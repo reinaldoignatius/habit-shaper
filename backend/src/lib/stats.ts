@@ -86,6 +86,7 @@ export interface GoalProgressResult {
   target: number;
   achieved: boolean;
   status: GoalStatus;
+  neverRelapsed: boolean;
 }
 
 export function goalProgress(
@@ -96,17 +97,19 @@ export function goalProgress(
 ): GoalProgressResult {
   if (goal.targetType === "streak") {
     let current: number;
+    let neverRelapsed = false;
     if (habitType === "build") {
       current = buildStreak(logDates, today);
     } else {
       const lastRelapse = logDates.length > 0 ? logDates.slice().sort().at(-1)! : null;
+      neverRelapsed = lastRelapse === null;
       current = cleanStreak(lastRelapse, today) ?? daysAvailable(goal.periodStart ?? today, today);
     }
     if (current >= goal.targetValue)
-      return { current, target: goal.targetValue, achieved: true, status: "achieved" };
+      return { current, target: goal.targetValue, achieved: true, status: "achieved", neverRelapsed };
     if (daysAvailable(today, goal.targetDate) < goal.targetValue - current)
-      return { current, target: goal.targetValue, achieved: false, status: "failed" };
-    return { current, target: goal.targetValue, achieved: false, status: "on_track" };
+      return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed };
+    return { current, target: goal.targetValue, achieved: false, status: "on_track", neverRelapsed };
   }
 
   // count goal
@@ -115,18 +118,18 @@ export function goalProgress(
 
   if (habitType === "break") {
     if (current > goal.targetValue)
-      return { current, target: goal.targetValue, achieved: false, status: "failed" };
+      return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed: false };
     if (today >= goal.targetDate)
-      return { current, target: goal.targetValue, achieved: true, status: "achieved" };
-    return { current, target: goal.targetValue, achieved: false, status: "on_track" };
+      return { current, target: goal.targetValue, achieved: true, status: "achieved", neverRelapsed: false };
+    return { current, target: goal.targetValue, achieved: false, status: "on_track", neverRelapsed: false };
   }
 
   // build + count
   if (current >= goal.targetValue)
-    return { current, target: goal.targetValue, achieved: true, status: "achieved" };
+    return { current, target: goal.targetValue, achieved: true, status: "achieved", neverRelapsed: false };
   if (today >= goal.targetDate)
-    return { current, target: goal.targetValue, achieved: false, status: "failed" };
+    return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed: false };
   if ((goal.targetValue - current) > daysAvailable(today, goal.targetDate))
-    return { current, target: goal.targetValue, achieved: false, status: "failed" };
-  return { current, target: goal.targetValue, achieved: false, status: "on_track" };
+    return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed: false };
+  return { current, target: goal.targetValue, achieved: false, status: "on_track", neverRelapsed: false };
 }

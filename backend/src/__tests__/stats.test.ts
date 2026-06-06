@@ -218,4 +218,30 @@ describe("goalProgress – status", () => {
     expect(r.status).toBe("achieved");
     expect(r.achieved).toBe(true);
   });
+
+  it("break+streak: neverRelapsed true when no relapses", () => {
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 5, periodStart: "2026-06-01", targetDate: "2026-06-30" },
+      "break", [], "2026-06-05",
+    );
+    expect(r.neverRelapsed).toBe(true);
+  });
+
+  it("break+streak: neverRelapsed false when relapses exist; current = days since last relapse", () => {
+    // relapsed Jun 3 → clean Jun 4, 5 = 2 days
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 10, periodStart: "2026-06-01", targetDate: "2026-06-30" },
+      "break", ["2026-06-03"], "2026-06-05",
+    );
+    expect(r.neverRelapsed).toBe(false);
+    expect(r.current).toBe(2);
+  });
+
+  it("build+streak: neverRelapsed always false", () => {
+    const r = goalProgress(
+      { targetType: "streak", targetValue: 5, periodStart: null, targetDate: "2026-06-30" },
+      "build", ["2026-06-03", "2026-06-04", "2026-06-05"], "2026-06-05",
+    );
+    expect(r.neverRelapsed).toBe(false);
+  });
 });
