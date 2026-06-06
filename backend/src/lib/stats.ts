@@ -127,7 +127,7 @@ export function goalProgress(
   // build + count
   if (current >= goal.targetValue)
     return { current, target: goal.targetValue, achieved: true, status: "achieved", neverRelapsed: false };
-  if (today >= goal.targetDate)
+  if (today > goal.targetDate)
     return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed: false };
   if ((goal.targetValue - current) > daysAvailable(today, goal.targetDate))
     return { current, target: goal.targetValue, achieved: false, status: "failed", neverRelapsed: false };

@@ -188,6 +188,17 @@ describe("goalProgress – status", () => {
     expect(r.status).toBe("failed");
   });
 
+  it("build+count: on_track on exact deadline day when one more log can still achieve it", () => {
+    // current=4, target=5, today===targetDate → 1 day available, need 1 more → on_track
+    const r = goalProgress(
+      { targetType: "count", targetValue: 5, periodStart: "2026-06-01", targetDate: "2026-06-05" },
+      "build",
+      ["2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04"],
+      "2026-06-05",
+    );
+    expect(r.status).toBe("on_track");
+  });
+
   it("build+count: failed when impossible to log enough before deadline", () => {
     // need 10, have 2, today=Jun 5, targetDate=Jun 10 → daysAvailable=6 but need 8 more → impossible
     const r = goalProgress(
