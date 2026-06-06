@@ -6,7 +6,7 @@ import { users } from "../db/schema.js";
 import { hashPassword, verifyPassword, signToken, sessionCookie, clearedSessionCookie } from "../lib/auth.js";
 import { env } from "../env.js";
 
-const credentials = z.object({ email: z.string().email(), password: z.string().min(8) });
+const credentials = z.object({ email: z.string().email(), password: z.string().min(8).max(128) });
 
 function setSession(resHeaders: Headers, userId: number) {
   const token = signToken({ userId }, env.JWT_SECRET, env.SESSION_TTL_DAYS);
