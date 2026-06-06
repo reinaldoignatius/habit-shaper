@@ -53,7 +53,7 @@ export const goalsRouter = router({
       const statusCondition = (() => {
         if (status === "active") return and(
           isNull(goals.achievedAt),
-          gte(goals.targetDate, today),
+          sql`${goals.targetDate} >= ${today}`,
           or(eq(goals.targetType, "streak"), and(isNotNull(goals.periodStart), sql`${goals.periodStart} <= ${today}`)),
         );
         if (status === "upcoming") return and(
@@ -63,7 +63,7 @@ export const goalsRouter = router({
         );
         if (status === "past") return or(
           isNotNull(goals.achievedAt),
-          lt(goals.targetDate, today),
+          sql`${goals.targetDate} < ${today}`,
         );
         return undefined;
       })();
