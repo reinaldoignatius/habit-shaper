@@ -139,6 +139,54 @@ No change needed to the filter logic in `useHabitDetail` — removing the `faile
 
 ---
 
+## Shared `resolveGoalProgress` Helper (`backend/src/lib/goalCompute.ts`)
+
+The goal-progress computation sequence — date conversion, `effectivePeriodStart`, finalization, `goalProgress` call, `on_track → failed` override — is identical in `habits.ts:getById` and `goals.ts:goals.list`. Extract it to a new file so both routers call the same code.
+
+```typescript
+// backend/src/lib/goalCompute.ts
+export function resolveGoalProgress(
+  goal: { targetType, targetValue, periodStart: Date | string | null, targetDate: Date | string },
+  habitType: "build" | "break",
+  habitCreatedAt: Date | string,
+  logDates: string[],
+  today: string,
+): GoalProgressResult
+```
+
+Internally handles: date-string conversion, `effectivePeriodStart = (streak+break) ? ps ?? createdAt : ps`, finalization (`effectiveToday = today > td ? td : today`), `goalProgress` call, and `finalStatus` override.
+
+`getById` passes the already-loaded `logs` array for all goal types. `goals.list` is responsible for loading the right bounded data before calling this helper.
+
+---
+
+## Habit Filter in Goals List
+
+### Backend
+
+Add optional `habitId?: number` to the `goals.list` input schema. When present, add `eq(goals.habitId, habitId)` to the query conditions.
+
+### Frontend — `HabitCombobox` extraction
+
+`HabitCombobox` is currently inlined in `goals.new.tsx`. Extract it to `frontend/src/components/HabitCombobox.tsx` with a small signature update:
+
+```typescript
+// Old (goals.new.tsx inline):
+onChange: (id: number) => void
+
+// New (shared component):
+onChange: (id: number | undefined) => void
+clearable?: boolean  // when true, shows "All habits" item that calls onChange(undefined)
+```
+
+`goals.new.tsx` continues to work (its `setHabitId` already accepts `undefined`). `goals.index.tsx` uses `clearable` to allow deselecting.
+
+### Frontend — goals list filter
+
+Load all non-archived habits (including untracked) using `habits.list({ today: localToday(), pageSize: 200, page: 0, sortBy: "name", sortDir: "asc" })`. Pass `.data?.items ?? []` to `HabitCombobox`. When a habit is selected, pass `habitId` to the `goals.list` query and reset `page` to 0.
+
+---
+
 ## What's Out of Scope
 
 - **Build streak query bounding** — left as-is. Build habits load all log dates. Realistic volumes (daily logs × habit age) are acceptable for a personal tracker.
