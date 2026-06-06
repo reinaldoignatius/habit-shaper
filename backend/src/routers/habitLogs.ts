@@ -10,12 +10,13 @@ export const habitLogsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const [habit] = await ctx.db.select({ id: habits.id }).from(habits).where(and(eq(habits.id, input.habitId), eq(habits.userId, ctx.userId)));
       if (!habit) throw new TRPCError({ code: "NOT_FOUND" });
-      const existing = await ctx.db.select({ id: habitLogs.id }).from(habitLogs).where(and(eq(habitLogs.habitId, input.habitId), eq(habitLogs.loggedDate, input.date)));
+      const dateObj = new Date(input.date + "T00:00:00Z");
+      const existing = await ctx.db.select({ id: habitLogs.id }).from(habitLogs).where(and(eq(habitLogs.habitId, input.habitId), eq(habitLogs.loggedDate, dateObj)));
       if (existing.length > 0) {
         await ctx.db.delete(habitLogs).where(eq(habitLogs.id, existing[0].id));
         return { logged: false };
       }
-      await ctx.db.insert(habitLogs).values({ habitId: input.habitId, loggedDate: input.date });
+      await ctx.db.insert(habitLogs).values({ habitId: input.habitId, loggedDate: dateObj });
       return { logged: true };
     }),
 });
