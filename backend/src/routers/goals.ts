@@ -116,10 +116,11 @@ export const goalsRouter = router({
       const itemsWithProgress = await Promise.all(items.map(async (g) => {
         let logDates: string[];
         if (g.targetType === "streak" && g.habitType === "break") {
+          const td = new Date(g.targetDate).toISOString().slice(0, 10);
           const [row] = await ctx.db
             .select({ d: sql<string | null>`MAX(${habitLogs.loggedDate})` })
             .from(habitLogs)
-            .where(eq(habitLogs.habitId, g.habitId));
+            .where(and(eq(habitLogs.habitId, g.habitId), sql`${habitLogs.loggedDate} <= ${td}`));
           const val = row?.d;
           const lastRelapse = val
             ? (typeof val === "string" ? val.slice(0, 10) : new Date(val as unknown as Date).toISOString().slice(0, 10))

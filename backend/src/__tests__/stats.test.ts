@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildStreak, cleanStreak, weeklyRate, monthlyRate, goalProgress } from "../lib/stats.js";
+import { resolveGoalProgress } from "../lib/goalCompute.js";
 
 const today = "2026-06-05";
 
@@ -254,5 +255,53 @@ describe("goalProgress – status", () => {
       "build", ["2026-06-03", "2026-06-04", "2026-06-05"], "2026-06-05",
     );
     expect(r.neverRelapsed).toBe(false);
+  });
+});
+
+describe("resolveGoalProgress", () => {
+  it("break+streak: achieved goal stays achieved after targetDate when caller filters logDates to the goal window", () => {
+    // Regression: the goals router used to pass MAX(loggedDate) with no date bound,
+    // so a relapse logged after targetDate would flip a previously-achieved goal to
+    // "failed". The fix filters the MAX query to loggedDate <= targetDate. This test
+    // verifies the compute layer produces "achieved" when correctly-filtered logDates
+    // (empty, because the only relapse was post-targetDate) are supplied.
+    const r = resolveGoalProgress(
+      { targetType: "streak", targetValue: 1, periodStart: "2026-06-07", targetDate: "2026-06-07" },
+      "break",
+      "2026-06-01",
+      [],            // no relapses within the goal window (post-target relapse correctly filtered out)
+      "2026-06-08",  // today is after targetDate — goal is finalized
+    );
+    expect(r.status).toBe("achieved");
+    expect(r.achieved).toBe(true);
+  });
+
+  it("break+streak: finalized on_track goal (insufficient streak) becomes failed", () => {
+    // target = 5 clean days, period Apr 1–5, only 2 clean days logged before a relapse
+    // today = Apr 6 → finalized, didn't reach target → failed
+    const r = resolveGoalProgress(
+      { targetType: "streak", targetValue: 5, periodStart: "2026-04-01", targetDate: "2026-04-05" },
+      "break",
+      "2026-04-01",
+      ["2026-04-03"],  // relapsed on Apr 3 → only 2 clean days (Apr 1-2) before relapse; at targetDate only 2 clean days
+      "2026-04-06",    // today is after targetDate
+    );
+    expect(r.status).toBe("failed");
+    expect(r.achieved).toBe(false);
+  });
+
+  it("build+streak: achieved goal stays achieved after targetDate regardless of future activity", () => {
+    // Build habits log dates are filtered to <= targetDate by the router, so
+    // any logs after targetDate are never passed in. This verifies the frozen
+    // effectiveToday = targetDate produces the right result.
+    const r = resolveGoalProgress(
+      { targetType: "streak", targetValue: 3, periodStart: null, targetDate: "2026-06-05" },
+      "build",
+      "2026-06-01",
+      ["2026-06-03", "2026-06-04", "2026-06-05"],  // 3-day streak ending on targetDate
+      "2026-06-08",  // today is after targetDate — goal is finalized
+    );
+    expect(r.status).toBe("achieved");
+    expect(r.achieved).toBe(true);
   });
 });

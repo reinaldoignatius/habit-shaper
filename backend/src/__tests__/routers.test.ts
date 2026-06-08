@@ -80,4 +80,32 @@ maybe("router integration", () => {
     expect(result.items).toBeDefined();
     expect(result.total).toBeGreaterThanOrEqual(0);
   });
+
+  it("break+streak: goal stays achieved after a post-targetDate relapse is logged", async () => {
+    // Regression: goals router used to query MAX(loggedDate) with no date upper
+    // bound, so a relapse logged after targetDate flipped an achieved goal to failed.
+    const { caller: c } = caller(cookie);
+    const today = new Date().toISOString().slice(0, 10);
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    const yesterday = d.toISOString().slice(0, 10);
+
+    const habit = await c.habits.create({ name: "No Junk Food", type: "break" });
+    const goal = await c.goals.create({
+      habitId: habit.id,
+      title: "1-day clean streak",
+      targetType: "streak",
+      targetValue: 1,
+      targetDate: yesterday,
+      periodStart: yesterday,
+    });
+
+    // Log a relapse today — AFTER the goal's targetDate.
+    await c.habitLogs.toggle({ habitId: habit.id, date: today });
+
+    const result = await c.goals.list({ today });
+    const g = result.items.find((i) => i.id === goal.id);
+    expect(g?.progress.status).toBe("achieved");
+    expect(g?.progress.achieved).toBe(true);
+  });
 });
