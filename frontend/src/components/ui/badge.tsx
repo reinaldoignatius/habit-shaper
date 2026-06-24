@@ -19,6 +19,10 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        "habit-build":
+          "bg-[oklch(0.60_0.12_155/0.15)] text-[oklch(0.60_0.12_155)] border-[oklch(0.60_0.12_155/0.3)]",
+        "habit-break":
+          "bg-[oklch(0.55_0.18_25/0.15)] text-[oklch(0.55_0.18_25)] border-[oklch(0.55_0.18_25/0.3)]",
       },
     },
     defaultVariants: {
