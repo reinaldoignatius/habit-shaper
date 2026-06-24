@@ -48,11 +48,11 @@ export function HabitCard({ habit, today, loggedToday }: Props) {
   const actionButtonClass =
     habit.type === "build"
       ? loggedToday
-        ? "border border-[var(--habit-build)] text-[var(--habit-build)] bg-transparent hover:bg-[oklch(0.60_0.12_155/0.08)]"
-        : "bg-[var(--habit-build)] text-white hover:bg-[oklch(0.55_0.12_155)]"
+        ? "border border-[var(--habit-build)] text-[var(--habit-build)] bg-transparent hover:bg-[oklch(0.57_0.09_152/0.08)]"
+        : "bg-[var(--habit-build)] text-white hover:bg-[oklch(0.52_0.09_152)]"
       : loggedToday
-        ? "border border-[var(--habit-break)] text-[var(--habit-break)] bg-transparent hover:bg-[oklch(0.55_0.18_25/0.08)]"
-        : "bg-[var(--habit-break)] text-white hover:bg-[oklch(0.50_0.18_25)]";
+        ? "border border-[var(--habit-break)] text-[var(--habit-break)] bg-transparent hover:bg-[oklch(0.50_0.10_22/0.08)]"
+        : "bg-[var(--habit-break)] text-white hover:bg-[oklch(0.45_0.10_22)]";
 
   return (
     <Card className={borderAccent}>

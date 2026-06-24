@@ -81,8 +81,8 @@
     --sidebar-border: oklch(0.25 0.03 85);
     --sidebar-ring: oklch(0.78 0.12 85 / 40%);
     /* Habit-type semantic colors */
-    --habit-build: oklch(0.60 0.12 155);
-    --habit-break: oklch(0.55 0.18 25);
+    --habit-build: oklch(0.57 0.09 152);
+    --habit-break: oklch(0.50 0.10 22);
 }
 
 @layer base {
