@@ -30,8 +30,8 @@ export function GoalProgress({ title, current, target, status, targetDate, perio
       <Progress
         value={pct}
         className={cn(
-          status === "achieved" && "[&>div]:bg-green-600",
-          status === "failed" && "[&>div]:bg-red-600",
+          status === "achieved" && "[&>div]:bg-[var(--habit-build)]",
+          status === "failed" && "[&>div]:bg-[var(--habit-break)]",
         )}
       />
       <p className="text-xs text-muted-foreground">
