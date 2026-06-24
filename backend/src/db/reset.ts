@@ -10,6 +10,7 @@ export async function reset() {
   await db.execute(sql`DROP TABLE IF EXISTS habit_logs`);
   await db.execute(sql`DROP TABLE IF EXISTS habits`);
   await db.execute(sql`DROP TABLE IF EXISTS users`);
+  await db.execute(sql`DROP TABLE IF EXISTS quotes`);
   await db.execute(sql`DROP TABLE IF EXISTS __drizzle_migrations`);
   await db.execute(sql`SET FOREIGN_KEY_CHECKS = 1`);
   console.log("[reset] tables dropped");
@@ -18,7 +19,8 @@ export async function reset() {
   await seed();
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+import { fileURLToPath } from "url";
+const isMain = fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   reset()
     .then(() => pool.end())

@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { appRouter } from "../trpc/router.js";
 import { createContext } from "../trpc/trpc.js";
+import { db } from "../db/client.js";
+import { quotes } from "../db/schema.js";
+import { eq } from "drizzle-orm";
 
 const RUN = !!process.env.TEST_DB_URL;
 const maybe = RUN ? describe : describe.skip;
@@ -107,5 +110,47 @@ maybe("router integration", () => {
     const g = result.items.find((i) => i.id === goal.id);
     expect(g?.progress.status).toBe("achieved");
     expect(g?.progress.achieved).toBe(true);
+  });
+});
+
+maybe("quotes router", () => {
+  let testQuoteId: number;
+
+  beforeAll(async () => {
+    const [res] = await db.insert(quotes).values({
+      text: "Discipline equals freedom.",
+      author: "Jocko Willink",
+      displayOrder: 9999,
+    });
+    testQuoteId = res.insertId;
+  });
+
+  afterAll(async () => {
+    await db.delete(quotes).where(eq(quotes.id, testQuoteId));
+  });
+
+  it("returns a daily quote with text and author", async () => {
+    const { caller: c } = caller();
+    const quote = await c.quotes.getDaily();
+    expect(quote).not.toBeNull();
+    expect(typeof quote!.text).toBe("string");
+    expect(quote!.text.length).toBeGreaterThan(0);
+    expect(typeof quote!.author).toBe("string");
+    expect(quote!.author.length).toBeGreaterThan(0);
+  });
+
+  it("returns null when no quotes exist", async () => {
+    // Delete ALL rows to guarantee empty table
+    await db.delete(quotes);
+    const { caller: c } = caller();
+    const quote = await c.quotes.getDaily();
+    expect(quote).toBeNull();
+    // Re-insert test quote so afterAll cleanup succeeds
+    const [res] = await db.insert(quotes).values({
+      text: "Discipline equals freedom.",
+      author: "Jocko Willink",
+      displayOrder: 9999,
+    });
+    testQuoteId = res.insertId;
   });
 });

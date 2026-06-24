@@ -12,3 +12,4 @@ coverage/
 .idea/
 *.swp
 frontend/tsconfig.tsbuildinfo
+.superpowers/
