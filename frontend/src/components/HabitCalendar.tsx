@@ -70,7 +70,9 @@ export function HabitCalendar({ habitId, habitType, logDates }: Props) {
   const { cells, monthLabel, logged, todayStr, isPending, goToPrev, goToNext, toggleDate } =
     useHabitCalendar(habitId, logDates);
 
-  const onColor = habitType === "build" ? "bg-green-600 text-white" : "bg-red-600 text-white";
+  const onColor = habitType === "build"
+    ? "bg-[var(--habit-build)] text-white"
+    : "bg-[var(--habit-break)] text-white";
 
   return (
     <div>

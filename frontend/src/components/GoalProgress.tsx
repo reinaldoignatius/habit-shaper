@@ -18,20 +18,20 @@ export function GoalProgress({ title, current, target, status, targetDate, perio
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-sm">
-        <span>{title}</span>
+        <span className="font-heading text-lg font-normal">{title}</span>
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">
             {neverRelapsed ? "No relapses" : `${current}/${target}`}
           </span>
-          {status === "achieved" && <Badge variant="default" className="bg-green-600">Done ✓</Badge>}
+          {status === "achieved" && <Badge variant="habit-build">Done ✓</Badge>}
           {status === "failed" && <Badge variant="destructive">Failed ✗</Badge>}
         </div>
       </div>
       <Progress
         value={pct}
         className={cn(
-          status === "achieved" && "[&>div]:bg-green-600",
-          status === "failed" && "[&>div]:bg-red-600",
+          status === "achieved" && "[&>div]:bg-[var(--habit-build)]",
+          status === "failed" && "[&>div]:bg-[var(--habit-break)]",
         )}
       />
       <p className="text-xs text-muted-foreground">

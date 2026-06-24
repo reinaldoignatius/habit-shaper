@@ -80,7 +80,7 @@ function HabitDetailView(props: DetailState & { h: NonNullable<DetailState["h"]>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">{h.name}</h1>
+          <h1 className="font-heading text-4xl font-normal">{h.name}</h1>
           <p className="text-sm text-muted-foreground">{h.type} habit</p>
         </div>
         <div className="flex gap-2">

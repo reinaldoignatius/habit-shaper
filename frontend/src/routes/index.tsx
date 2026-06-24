@@ -29,7 +29,7 @@ function Dashboard() {
       )}
       {!habits.isLoading && build.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold mb-3">Building</h2>
+          <h2 className="font-heading text-2xl font-normal mb-3">Building</h2>
           <div className="space-y-3">
             {build.map((h) => (
               <HabitCard key={h.id} habit={h} today={today} loggedToday={h.loggedToday} />
@@ -39,7 +39,7 @@ function Dashboard() {
       )}
       {!habits.isLoading && breaks.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold mb-3">Breaking</h2>
+          <h2 className="font-heading text-2xl font-normal mb-3">Breaking</h2>
           <div className="space-y-3">
             {breaks.map((h) => (
               <HabitCard key={h.id} habit={h} today={today} loggedToday={h.loggedToday} />
