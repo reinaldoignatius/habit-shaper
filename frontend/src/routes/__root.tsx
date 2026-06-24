@@ -5,7 +5,7 @@ export const Route = createRootRoute({
   component: () => (
     <div className="min-h-screen">
       <Nav />
-      <main className="max-w-4xl mx-auto p-6">
+      <main className="max-w-5xl mx-auto px-8 py-8">
         <Outlet />
       </main>
     </div>
