@@ -45,7 +45,7 @@ function HabitsList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Habits</h1>
+        <h1 className="font-heading text-4xl font-normal">Habits</h1>
         <Link to="/habits/new"><Button size="sm">New habit</Button></Link>
       </div>
       <div className="flex flex-wrap gap-2 items-center">

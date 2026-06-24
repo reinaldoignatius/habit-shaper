@@ -61,7 +61,7 @@ function GoalsList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Goals</h1>
+        <h1 className="font-heading text-4xl font-normal">Goals</h1>
         <Link to="/goals/new"><Button size="sm">New goal</Button></Link>
       </div>
       <div className="flex flex-wrap gap-2 items-center">
@@ -131,7 +131,7 @@ function GoalsList() {
         <Card key={g.id}>
           <CardContent className="flex items-center justify-between">
             <div>
-              <div className="font-medium">{g.title}</div>
+              <div className="font-heading text-lg font-normal">{g.title}</div>
               <div className="text-sm text-muted-foreground">
                 {g.targetType} {g.targetValue}
                 {g.periodStart
