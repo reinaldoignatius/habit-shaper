@@ -8,6 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^5.2.6",
     "@fontsource-variable/geist": "^5.2.9",
     "@hookform/resolvers": "^3.9.1",
     "@radix-ui/react-popover": "^1.1.15",
