@@ -6,6 +6,3 @@ CREATE TABLE `quotes` (
 	`created_at` timestamp NOT NULL DEFAULT (now()),
 	CONSTRAINT `quotes_id` PRIMARY KEY(`id`)
 );
---> statement-breakpoint
-ALTER TABLE `habits` ADD `untracked_at` timestamp;--> statement-breakpoint
-CREATE INDEX `idx_habits_user_id` ON `habits` (`user_id`);
