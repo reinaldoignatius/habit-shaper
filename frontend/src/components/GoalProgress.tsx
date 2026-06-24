@@ -23,7 +23,7 @@ export function GoalProgress({ title, current, target, status, targetDate, perio
           <span className="text-muted-foreground">
             {neverRelapsed ? "No relapses" : `${current}/${target}`}
           </span>
-          {status === "achieved" && <Badge variant="default" className="bg-green-600">Done ✓</Badge>}
+          {status === "achieved" && <Badge variant="habit-build">Done ✓</Badge>}
           {status === "failed" && <Badge variant="destructive">Failed ✗</Badge>}
         </div>
       </div>
