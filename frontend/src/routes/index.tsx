@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { trpc } from "@/lib/trpc";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { HabitCard } from "@/components/HabitCard";
+import { DailyQuote } from "@/components/DailyQuote";
 import { localToday } from "@/lib/today";
 import { Button } from "@/components/ui/button";
 
@@ -25,6 +26,7 @@ function Dashboard() {
 
   return (
     <div className="space-y-8">
+      <DailyQuote />
       <section>
         <h2 className="text-lg font-semibold mb-3">Building</h2>
         <div className="space-y-3">
