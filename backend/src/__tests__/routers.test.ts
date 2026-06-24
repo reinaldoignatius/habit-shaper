@@ -140,12 +140,12 @@ maybe("quotes router", () => {
   });
 
   it("returns null when no quotes exist", async () => {
-    // Delete the test quote temporarily
-    await db.delete(quotes).where(eq(quotes.id, testQuoteId));
+    // Delete ALL rows to guarantee empty table
+    await db.delete(quotes);
     const { caller: c } = caller();
     const quote = await c.quotes.getDaily();
     expect(quote).toBeNull();
-    // Re-insert for afterAll cleanup
+    // Re-insert test quote so afterAll cleanup succeeds
     const [res] = await db.insert(quotes).values({
       text: "Discipline equals freedom.",
       author: "Jocko Willink",
