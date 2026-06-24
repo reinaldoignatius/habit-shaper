@@ -66,7 +66,16 @@ export const goals = mysqlTable("goals", {
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
 });
 
+export const quotes = mysqlTable("quotes", {
+  id: int("id").autoincrement().primaryKey(),
+  text: varchar("text", { length: 500 }).notNull(),
+  author: varchar("author", { length: 255 }).notNull(),
+  displayOrder: int("display_order").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Habit = typeof habits.$inferSelect;
 export type HabitLog = typeof habitLogs.$inferSelect;
 export type Goal = typeof goals.$inferSelect;
+export type Quote = typeof quotes.$inferSelect;
