@@ -259,7 +259,8 @@ export async function seed() {
   console.log("[seed] demo data created for", DEMO_EMAIL);
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+import { fileURLToPath } from "url";
+const isMain = fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   seed()
     .then(() => pool.end())
