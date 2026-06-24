@@ -18,7 +18,7 @@ export async function seed() {
   const userId = userRes.insertId;
 
   const today = new Date().toISOString().slice(0, 10);
-  const d = (offset: number) => new Date(addDays(today, offset) + "T00:00:00Z");
+  const d = (offset: number): string => addDays(today, offset);
 
   // ─── Build habits ─────────────────────────────────────────────────────────
 

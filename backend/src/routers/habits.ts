@@ -15,7 +15,7 @@ function today(): string {
 
 async function loadLogDates(db: DB, habitId: number): Promise<string[]> {
   const rows = await db.select({ d: habitLogs.loggedDate }).from(habitLogs).where(eq(habitLogs.habitId, habitId));
-  return rows.map((r) => typeof r.d === "string" ? r.d : new Date(r.d as Date).toISOString().slice(0, 10));
+  return rows.map((r) => r.d);
 }
 
 async function batchLoadLogDates(db: DB, habitIds: number[]): Promise<Map<number, string[]>> {
@@ -26,10 +26,7 @@ async function batchLoadLogDates(db: DB, habitIds: number[]): Promise<Map<number
     .where(inArray(habitLogs.habitId, habitIds));
   const map = new Map<number, string[]>(habitIds.map((id) => [id, []]));
   for (const row of rows) {
-    const dateStr = typeof row.d === "string"
-      ? row.d
-      : new Date(row.d as Date).toISOString().slice(0, 10);
-    map.get(row.habitId)!.push(dateStr);
+    map.get(row.habitId)!.push(row.d);
   }
   return map;
 }

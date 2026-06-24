@@ -43,7 +43,7 @@ export const habitLogs = mysqlTable(
     habitId: int("habit_id")
       .notNull()
       .references(() => habits.id, { onDelete: "cascade" }),
-    loggedDate: date("logged_date").notNull(),
+    loggedDate: date("logged_date", { mode: "string" }).notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => ({
@@ -59,8 +59,8 @@ export const goals = mysqlTable("goals", {
   title: varchar("title", { length: 255 }).notNull(),
   targetType: mysqlEnum("target_type", ["streak", "count"]).notNull(),
   targetValue: int("target_value").notNull(),
-  targetDate: date("target_date").notNull(),
-  periodStart: date("period_start"),
+  targetDate: date("target_date", { mode: "string" }).notNull(),
+  periodStart: date("period_start", { mode: "string" }),
   achievedAt: timestamp("achieved_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),

@@ -25,9 +25,6 @@ async function requireOwnGoal(ctx: Context & { userId: number }, goalId: number)
   if (!row || row.userId !== ctx.userId) throw new TRPCError({ code: "NOT_FOUND" });
 }
 
-function toDate(s: string): Date {
-  return new Date(`${s}T00:00:00Z`);
-}
 
 export const goalsRouter = router({
   list: protectedProcedure
@@ -195,8 +192,8 @@ export const goalsRouter = router({
       title: input.title,
       targetType: input.targetType,
       targetValue: input.targetValue,
-      targetDate: toDate(input.targetDate),
-      periodStart: input.periodStart ? toDate(input.periodStart) : null,
+      targetDate: input.targetDate,
+      periodStart: input.periodStart ?? null,
     });
     const [created] = await ctx.db.select().from(goals).where(eq(goals.id, res.insertId));
     return created;
@@ -212,8 +209,8 @@ export const goalsRouter = router({
     }
     const { id, habitId, targetDate, periodStart, ...rest } = input;
     const updateData: Record<string, unknown> = { ...rest };
-    if (targetDate !== undefined) updateData.targetDate = toDate(targetDate);
-    if (periodStart !== undefined) updateData.periodStart = periodStart ? toDate(periodStart) : null;
+    if (targetDate !== undefined) updateData.targetDate = targetDate;
+    if (periodStart !== undefined) updateData.periodStart = periodStart ?? null;
     await ctx.db.update(goals).set(updateData).where(eq(goals.id, id));
     const [updated] = await ctx.db.select().from(goals).where(eq(goals.id, id));
     return updated;
