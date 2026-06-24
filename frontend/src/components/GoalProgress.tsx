@@ -18,7 +18,7 @@ export function GoalProgress({ title, current, target, status, targetDate, perio
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-sm">
-        <span>{title}</span>
+        <span className="font-heading text-lg font-normal">{title}</span>
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">
             {neverRelapsed ? "No relapses" : `${current}/${target}`}
